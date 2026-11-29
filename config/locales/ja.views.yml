@@ -9,6 +9,11 @@ ja:
       main_menu: "メニューを開く"
       brand: "%{platform} 運営者画面"
       change_password: "パスワードの変更"
+    project:
+      rail: "プロジェクトのメニュー"
+      switcher: "プロジェクトを切り替える"
+      recent: "最近開いたプロジェクト"
+      all: "すべてのプロジェクト"
 
   sessions:
     new:
@@ -41,6 +46,17 @@ ja:
       storage_full: "ファイルを保存する容量の上限を超えるため、アップロードできません。"
       name_conflict: "このフォルダに同じ名前のものができました。名前を変えてもう一度お試しください。"
       move_conflict: "移動先に同じ名前のものができました。もう一度お試しください。"
+
+  projects:
+    index:
+      title: "プロジェクト"
+      heading: "プロジェクトを選択してください"
+      empty: "参加しているプロジェクトはありません。"
+    show:
+      labels: "ラベル"
+      members:
+        heading: "メンバー（%{count}人）"
+        leader: "プロジェクト管理者"
 
   profiles:
     show:
