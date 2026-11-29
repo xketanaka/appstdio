@@ -7,10 +7,11 @@ test.beforeAll(() => {
   data = scenario<typeof data>("projects")
 })
 
-test("メニューからプロジェクトを開き、帯の「プロジェクト」から最近開いた別のプロジェクトへ切り替える", async ({ page }) => {
+test("メニューからプロジェクトを選んで開き、帯の「プロジェクト」で切り替え、次はメニューから前回のプロジェクトが開く", async ({ page }) => {
   await login(page, data.sato)
   await page.getByRole("button", { name: "メニューを開く" }).click()
   await page.getByRole("link", { name: "プロジェクト" }).click()
+  await expect(page.getByRole("heading", { name: "プロジェクトを選択してください" })).toBeVisible()
   await page.getByRole("link", { name: "社内改善" }).click()
   await expect(page.locator("#header-context")).toHaveText(/社内改善/)
 
@@ -23,5 +24,10 @@ test("メニューからプロジェクトを開き、帯の「プロジェク�
   const switcher = page.locator("#project-switcher")
   await expect(switcher.getByRole("link", { name: "新製品開発" })).toHaveAttribute("aria-current", "page")
   await switcher.getByRole("link", { name: "社内改善" }).click()
+  await expect(page.getByRole("heading", { name: "社内改善" })).toBeVisible()
+
+  await page.goto("/")
+  await page.getByRole("button", { name: "メニューを開く" }).click()
+  await page.getByRole("link", { name: "プロジェクト" }).click()
   await expect(page.getByRole("heading", { name: "社内改善" })).toBeVisible()
 })

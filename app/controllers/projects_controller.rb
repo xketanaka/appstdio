@@ -4,9 +4,12 @@ class ProjectsController < ApplicationController
   before_action :projects_enabled_required
 
   def index
-    @projects = Project.joined_by(current_tenant_user).includes(group: :labels).order("groups.name", "groups.id").to_a
-    @member_counts = Project.member_counts(@projects)
-    @leaders = Project.leader_names(@projects)
+    @projects = Project.joined_by(current_tenant_user).includes(:group).order("groups.name", "groups.id")
+  end
+
+  def resume
+    project = ProjectVisit.resume_project(current_tenant_user)
+    redirect_to project ? project_path(project) : projects_path
   end
 
   def show

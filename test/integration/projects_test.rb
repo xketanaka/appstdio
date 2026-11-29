@@ -47,14 +47,35 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     css_select("#project-switcher li a").map(&:text)
   end
 
-  test "メニューの「プロジェクト」から、参加している有効なプロジェクトの一覧を開く" do
+  test "メニューの「プロジェクト」から、参加している有効なプロジェクトを名前だけ並べて選ばせる" do
     login(@sato)
     get top_page_path
-    assert_select "dialog[data-drawer] nav a[href=?]", projects_path, text: "プロジェクト"
+    assert_select "dialog[data-drawer] nav a[href=?]", resume_projects_path, text: "プロジェクト"
 
-    get projects_path
-    assert_equal ["社内改善 1人", "新製品開発 社外 佐藤さん 2人"],
-      css_select("#project-list tbody tr").map { it.text.squish }
+    get resume_projects_path
+    assert_redirected_to projects_path, "まだどれも開いていなければ選ばせる"
+    follow_redirect!
+    assert_select "h1", text: "プロジェクトを選択してください"
+    assert_equal ["社内改善", "新製品開発"], css_select("#project-list li a").map(&:text)
+  end
+
+  test "最後にプロジェクトを開いてから1日以内なら、メニューの「プロジェクト」でそのプロジェクトを開く" do
+    login(@sato)
+    get project_path(@kaizen)
+    get project_path(@product)
+
+    travel 1.day - 1.minute do
+      get resume_projects_path
+      assert_redirected_to project_path(@product)
+    end
+    travel 1.day + 1.minute do
+      get resume_projects_path
+      assert_redirected_to projects_path
+    end
+
+    in_tenant { GroupMember.find_by!(group: @product.group, tenant_user: @sato).destroy! }
+    get resume_projects_path
+    assert_redirected_to project_path(@kaizen), "抜けたプロジェクトは飛ばし、その前に開いたものにする"
   end
 
   test "プロジェクトを開くと、ヘッダーにプロジェクト名、本文にラベルとメンバーを出す" do
@@ -105,6 +126,8 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     get top_page_path
     assert_select "dialog[data-drawer] nav", text: /プロジェクト/, count: 0
     get projects_path
+    assert_response :not_found
+    get resume_projects_path
     assert_response :not_found
     get project_path(@product)
     assert_response :not_found

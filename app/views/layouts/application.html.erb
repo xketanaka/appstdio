@@ -86,7 +86,7 @@
       <% if logged_in? %>
         <%= render layout: "partial/drawer" do %>
           <% if current_tenant&.setting&.projects_enabled? %>
-            <%= render "partial/drawer_item", label: t("menus.projects"), path: projects_path %>
+            <%= render "partial/drawer_item", label: t("menus.projects"), path: resume_projects_path %>
           <% end %>
           <% if current_tenant&.files_setting&.enabled? %>
             <%= render "partial/drawer_item", label: t("menus.files"), path: files_root_path %>

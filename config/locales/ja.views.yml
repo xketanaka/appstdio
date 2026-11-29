@@ -49,12 +49,8 @@ ja:
   projects:
     index:
       title: "プロジェクト"
-      heading: "参加しているプロジェクト"
+      heading: "プロジェクトを選択してください"
       empty: "参加しているプロジェクトはありません。"
-      member_count: "%{count}人"
-      columns:
-        leaders: "プロジェクト管理者"
-        members: "メンバー"
     show:
       labels: "ラベル"
       members:
