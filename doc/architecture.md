@@ -1,16 +1,7 @@
 # 設計と実装方針
 
-開発環境の動かし方は `docker/README.md` を参照。
-
-設計の文書は次のように分けている。ここには全体に関わる決まりを置く。
-
-| 文書 | 内容 |
-|---|---|
-| `doc/architecture.md`（この文書） | 用語、運営者画面、国際化、テスト、CI |
-| `doc/database.md` | テナント分離（Row Level Security）、enum を持つ列の型 |
-| `doc/frontend.md` | Vite / Vue.js、CSS（Tailwind CSS） |
-| `doc/design.md` | 画面の見た目の決まり |
-| `doc/files.md` / `doc/groups.md` / `doc/users.md` / `doc/projects.md` | 機能ごとの仕様 |
+全体に関わる決まり（用語、運営者画面のプロセスの分け方、国際化、テスト、CI）。文書の一覧は
+`doc/README.md` を参照。
 
 ## 用語
 

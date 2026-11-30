@@ -64,7 +64,7 @@
 
 Docker コンテナ内で実行する。セットアップ・DB接続・テスト実行の手順は `docker/README.md` を参照。
 
-**設計と実装方針は `doc/architecture.md` にまとめてある。** DB（テナント分離など）は `doc/database.md`、フロントエンド（Vite / Vue.js・CSS）は `doc/frontend.md` に分けてある。
+**設計の文書は `doc/` にあり、一覧と読む順は `doc/README.md` にまとめてある。** 全体の方針は `doc/architecture.md`、DB（テナント分離など）は `doc/database.md`、フロントエンド（Vite / Vue.js・CSS）は `doc/frontend.md`、機能ごとの仕様はそれぞれの文書に分けてある。
 
 DB は PostgreSQL で、テナント分離に Row Level Security を使っている。
 **接続ロールが分かれている**ため、マイグレーションは `bin/rails-as-owner db:migrate` のように所有者ロールへ切り替えて実行する。

@@ -1,7 +1,7 @@
 # フロントエンドの設計
 
 JavaScript・CSS のビルド（Vite）、Vue.js で作る画面、Tailwind CSS の書き方。画面の見た目の決まりは
-`doc/design.md`、全体の方針と他の文書の一覧は `doc/architecture.md` を参照。
+`doc/design.md`、文書の一覧は `doc/README.md` を参照。
 
 ## Vite / Vue.js
 

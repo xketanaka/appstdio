@@ -1,7 +1,6 @@
 # データベースの設計
 
-テナント分離（Row Level Security）と、列の型の決まり。全体の方針と他の文書の一覧は
-`doc/architecture.md` を参照。
+テナント分離（Row Level Security）と、列の型の決まり。文書の一覧は `doc/README.md` を参照。
 
 ## テナント分離 (Row Level Security)
 
