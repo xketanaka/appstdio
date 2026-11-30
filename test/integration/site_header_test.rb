@@ -1,14 +1,9 @@
 require "test_helper"
 
 class SiteHeaderTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @user = User.create!(email: "a@example.com", password: PASSWORD)
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: @user, display_name: "Aさん", role: :owner, status: :active)
-    end
+    @member = create_member(@tenant, email: "a@example.com", display_name: "Aさん", role: :owner)
   end
 
   teardown do
@@ -16,7 +11,7 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
   end
 
   test "組織設定が未設定なら既定のタイトルと色で出す" do
-    login
+    login(@member)
     get top_page_path
 
     assert_select "title", text: "AppStdio - ホーム"
@@ -28,7 +23,7 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
 
   test "タイトルラベルとタイトルカラーを反映する" do
     update_setting(title_label: "サンプル株式会社", title_color: "#1e40af")
-    login
+    login(@member)
     get top_page_path
 
     assert_select "title", text: "サンプル株式会社 - ホーム"
@@ -38,7 +33,7 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
 
   test "ロゴがあれば印の代わりにラベルの左に並べ、ラベルが空ならロゴだけにする" do
     update_setting(title_label: "サンプル株式会社", logo: png)
-    login
+    login(@member)
     get top_page_path
     assert_select "#site-title img[alt=?]", "サンプル株式会社"
     assert_select "#site-title", text: /\Aサンプル株式会社\z/
@@ -51,7 +46,7 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
 
   test "ロゴは画面を移るたびに読み直さないよう、同じ URL で長くキャッシュさせる" do
     update_setting(logo: png)
-    login
+    login(@member)
 
     get top_page_path
     src = css_select("#site-title img").first["src"]
@@ -65,7 +60,7 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
   end
 
   test "画面の枠は body に直接並べず、画面に固定した入れ物の中に組む" do
-    login
+    login(@member)
     get top_page_path
 
     assert_select "body > #app-shell > header#site-header"
@@ -81,12 +76,6 @@ class SiteHeaderTest < ActionDispatch::IntegrationTest
   end
 
   private
-
-  def login
-    post login_path, params: { email: @user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
-  end
 
   def update_setting(**attributes)
     TenantContext.switch(tenant: @tenant) { @tenant.setting.update!(**attributes) }

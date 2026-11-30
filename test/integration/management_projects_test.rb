@@ -1,17 +1,15 @@
 require "test_helper"
 
 class ManagementProjectsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   # プロジェクト機能を利用する。プロジェクト「新製品開発」に佐藤さん（プロジェクト管理者）と山田さん。
   # 部署は営業部（佐藤さんが所属）
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @sato = create_member(@tenant, email: "sato@example.com", display_name: "佐藤さん", role: :member)
+    @yamada = create_member(@tenant, email: "yamada@example.com", display_name: "山田さん", role: :member)
     TenantContext.switch(tenant: @tenant) do
       TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: true)
-      @admin = create_user("admin", "管理者さん", role: :admin)
-      @sato = create_user("sato", "佐藤さん")
-      @yamada = create_user("yamada", "山田さん")
       @sales = Group.create!(tenant: @tenant, name: "営業部")
       GroupMember.create!(tenant: @tenant, group: @sales, tenant_user: @sato)
       @project = Project.build(tenant: @tenant).tap { it.save_with(name: "新製品開発", label_names: %w[社外]) }
@@ -22,11 +20,6 @@ class ManagementProjectsTest < ActionDispatch::IntegrationTest
 
   teardown do
     TenantContext.clear
-  end
-
-  def create_user(account, name, role: :member)
-    TenantUser.create!(tenant: @tenant, user: User.create!(email: "#{account}@example.com", password: PASSWORD),
-      display_name: name, role:, status: :active)
   end
 
   def in_tenant(&) = TenantContext.switch(tenant: @tenant, &)
@@ -273,13 +266,5 @@ class ManagementProjectsTest < ActionDispatch::IntegrationTest
     assert_empty response.parsed_body["candidates"].select { it["type"] == "group" }
     get files_api_share_candidates_path, params: { q: "新製品" }
     assert_equal [%w[プロジェクト 新製品開発]], response.parsed_body["candidates"].map { it["path"] }
-  end
-
-  private
-
-  def login(tenant_user)
-    post login_path, params: { email: tenant_user.user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

@@ -1,21 +1,18 @@
 require "test_helper"
 
 class ManagementGroupsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   # 全社 > 営業本部 > 第一営業部・第二営業部、全社 > 開発本部 > 開発部。
   # 全社の下の旧企画部は利用停止中
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @admin = User.create!(email: "admin@example.com", password: PASSWORD)
-    TenantContext.switch(tenant: @tenant) do
-      @admin_member = admin = TenantUser.create!(tenant: @tenant, user: @admin, display_name: "管理者さん", role: :admin, status: :active)
-      @people = people = { "佐藤" => "sato", "山田" => "yamada", "田中" => "tanaka", "鈴木" => "suzuki", "高橋" => "takahashi" }
-        .to_h do |name, account|
-        user = User.create!(email: "#{account}@example.com", password: PASSWORD)
-        [name, TenantUser.create!(tenant: @tenant, user:, display_name: "#{name}さん", role: :member, status: :active)]
-      end
+    @admin_member = admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @admin = admin.user
+    @people = people = { "佐藤" => "sato", "山田" => "yamada", "田中" => "tanaka", "鈴木" => "suzuki", "高橋" => "takahashi" }
+      .to_h do |name, account|
+      [name, create_member(@tenant, email: "#{account}@example.com", display_name: "#{name}さん", role: :member)]
+    end
 
+    TenantContext.switch(tenant: @tenant) do
       @everyone = Group.everyone_of(@tenant)
       @company = Group.create!(tenant: @tenant, name: "全社")
       @sales = Group.create!(tenant: @tenant, parent: @company, name: "営業本部")
@@ -89,12 +86,9 @@ class ManagementGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "下位グループのメンバーを1ページずつ返し、続きがあれば次の読み込み先を付ける" do
-    TenantContext.switch(tenant: @tenant) do
-      31.times do |i|
-        user = User.create!(email: "dev#{i}@example.com", password: PASSWORD)
-        tenant_user = TenantUser.create!(tenant: @tenant, user:, display_name: format("開発%02d", i), role: :member, status: :active)
-        GroupMember.create!(tenant: @tenant, group: @dev, tenant_user:)
-      end
+    31.times do |i|
+      tenant_user = create_member(@tenant, email: "dev#{i}@example.com", display_name: format("開発%02d", i), role: :member)
+      TenantContext.switch(tenant: @tenant) { GroupMember.create!(tenant: @tenant, group: @dev, tenant_user:) }
     end
     login(@admin)
 
@@ -349,10 +343,7 @@ class ManagementGroupsTest < ActionDispatch::IntegrationTest
 
   test "停止中の人と他のテナントの人はメンバーに足せない" do
     other = Tenant.setup!(name: "テナントB")
-    stranger = TenantContext.switch(tenant: other) do
-      TenantUser.create!(tenant: other, user: User.create!(email: "stranger@example.com", password: PASSWORD),
-        display_name: "よその人", role: :member, status: :active)
-    end
+    stranger = create_member(other, email: "stranger@example.com", display_name: "よその人", role: :member)
     TenantContext.switch(tenant: @tenant) { @people["高橋"].update!(status: :suspended) }
     login(@admin)
 
@@ -392,11 +383,8 @@ class ManagementGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "メンバーの追加の候補は30人ずつ返し、続きは検索の条件を付けて読み足す" do
-    TenantContext.switch(tenant: @tenant) do
-      30.times do |i|
-        user = User.create!(email: "dev#{i}@example.com", password: PASSWORD)
-        TenantUser.create!(tenant: @tenant, user:, display_name: format("開発%02d", i), role: :member, status: :active)
-      end
+    30.times do |i|
+      create_member(@tenant, email: "dev#{i}@example.com", display_name: format("開発%02d", i), role: :member)
     end
     login(@admin)
 
@@ -843,11 +831,5 @@ class ManagementGroupsTest < ActionDispatch::IntegrationTest
   # 営業本部のグループ管理者
   def sato
     @people["佐藤"].user
-  end
-
-  def login(user)
-    post login_path, params: { email: user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

@@ -2,17 +2,11 @@ require "test_helper"
 
 # 通常の bin/rails test では動かない。bin/rails test:ops で実行する
 class OperatorsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     skip("運営者画面のテストは bin/rails test:ops で実行する") unless Rails.configuration.x.ops_console
 
-    @operator = Operator.create!(email: "operator@example.com", password: PASSWORD, display_name: "運用担当", status: :active)
+    @operator = create_operator(email: "operator@example.com", display_name: "運用担当")
     ActionMailer::Base.deliveries.clear
-  end
-
-  def login(email = @operator.email, password = PASSWORD)
-    post ops_login_path, params: { email:, password: }
   end
 
   # 運営者を追加して招待メールを送り、メールの URL を返す
@@ -24,7 +18,7 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "メニューの運営者から一覧を開き、追加すると招待メールを送り、本人が URL でパスワードを決めるとログインして有効になる" do
-    login
+    login_as_operator(@operator)
     get ops_root_path
     assert_select "a[href=?]", ops_operators_path
     get ops_operators_path
@@ -66,12 +60,12 @@ class OperatorsTest < ActionDispatch::IntegrationTest
     get path
     assert_response :not_found
     assert_select "#invitation-invalid"
-    login("new@example.com", "newpassword1")
+    post ops_login_path, params: { email: "new@example.com", password: "newpassword1" }
     assert_redirected_to ops_root_path
   end
 
   test "別の運営者でログインしたまま招待の URL を開くと、ログアウトするよう案内し、パスワードは決めさせない" do
-    login
+    login_as_operator(@operator)
     path = URI(invite).path
 
     get path
@@ -90,7 +84,7 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "同じメールアドレスの運営者は加えられない" do
-    login
+    login_as_operator(@operator)
     post ops_operators_path, params: { operator: { email: "operator@example.com", display_name: "重複" } }
     assert_response :unprocessable_entity
     assert_select "[role=alert]", text: /メールアドレス/
@@ -98,7 +92,7 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "招待の URL は3日で使えなくなり、再送すると前の URL は使えず新しい URL が使える" do
-    login
+    login_as_operator(@operator)
     old_path = URI(invite).path
     invited = Operator.find_by!(email: "new@example.com")
 
@@ -121,7 +115,7 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "招待を取り消すと、行が消えて URL も使えない。有効な人は取り消せない" do
-    login
+    login_as_operator(@operator)
     path = URI(invite).path
     invited = Operator.find_by!(email: "new@example.com")
 
@@ -141,10 +135,10 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "ほかの運営者を停止すると入れなくなり、再開すると戻る。自分は停止できない" do
-    other = Operator.create!(email: "other@example.com", password: PASSWORD, display_name: "ほかの人", status: :active)
+    other = create_operator(email: "other@example.com", display_name: "ほかの人")
     other_device = open_session
     other_device.post ops_login_path, params: { email: other.email, password: PASSWORD }
-    login
+    login_as_operator(@operator)
 
     get edit_ops_operator_path(other)
     assert_select "a#suspend-operator[href=?]", confirm_suspend_ops_operator_path(other)
@@ -173,7 +167,7 @@ class OperatorsTest < ActionDispatch::IntegrationTest
   end
 
   test "表示名を変えられる。空にはできない" do
-    login
+    login_as_operator(@operator)
     patch ops_operator_path(@operator), params: { operator: { display_name: "" } }
     assert_response :unprocessable_entity
     patch ops_operator_path(@operator), params: { operator: { display_name: "運用リーダー", email: "changed@example.com" } }

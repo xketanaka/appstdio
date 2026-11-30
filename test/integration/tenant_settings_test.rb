@@ -1,17 +1,9 @@
 require "test_helper"
 
 class TenantSettingsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @user = User.create!(email: "owner@example.com", password: PASSWORD)
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: @user, display_name: "オーナーさん", role: :owner, status: :active)
-    end
-    post login_path, params: { email: @user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
+    login(create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner))
   end
 
   teardown do

@@ -1,16 +1,9 @@
 require "test_helper"
 
 class MainMenuTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @user = User.create!(email: "a@example.com", password: PASSWORD)
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(
-        tenant: @tenant, user: @user, display_name: "Aさん", role: :owner, status: :active,
-      )
-    end
+    @member = create_member(@tenant, email: "a@example.com", display_name: "Aさん", role: :owner)
   end
 
   teardown do
@@ -18,7 +11,7 @@ class MainMenuTest < ActionDispatch::IntegrationTest
   end
 
   test "ログイン後はメニューを開くボタンとスライドメニューが出る" do
-    login
+    login(@member)
     get top_page_path
 
     assert_select "button[data-drawer-open]"
@@ -36,13 +29,5 @@ class MainMenuTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "button[data-drawer-open]", 0
     assert_select "dialog[data-drawer]", 0
-  end
-
-  private
-
-  def login
-    post login_path, params: { email: @user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end
