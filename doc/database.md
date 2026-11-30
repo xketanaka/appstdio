@@ -74,12 +74,7 @@ Web リクエストでは `TenantContextFilter`（`ApplicationController` に in
 テナントを設定した接続でクエリが走りうる。`TenantContext.apply` を使う処理を足すときも、
 接続を握った中で呼ぶこと（`TenantContext.switch` は自分で握る）。
 
-セッションには利用者の id ではなく、ログインの印（`User` の `generates_token_for(:session)`）を持つ。
-印はパスワードの salt の一部を含めて署名してあり、リクエストごとに `users` を主キーで1回引いて
-今の salt と比べる。パスワードを変えると、それより前に発行した印はどの端末のものも合わなくなり、
-ログインしていない扱いになる（運営者も `Operator` の同じ印で同じ）。以前は `users` を
-リクエストごとには読まず、セッションの `current_user_id` から `tenant_users` を直接引いていたが、
-それではパスワードを変えても他の端末のログインが切れなかった。
+利用者は、セッションに持つログインの印から `users` を主キーで引いて決める（`doc/accounts.md` の「ログイン」）。
 所属情報は、引いた利用者の id とセッションの `current_tenant_id` から `tenant_users` を引いて解決する。
 
 ジョブ・コンソール・テストなど、リクエスト外から DB を触る場合は `TenantContext` を使う。
