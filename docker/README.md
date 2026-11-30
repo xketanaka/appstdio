@@ -172,7 +172,8 @@ docker compose exec app sh -c "bin/rails test"
 ```
 
 運営者画面のテストは別ロール・別ルーティングのため、独立したプロセスで実行する。
-`bin/rails test` では skip される。
+`bin/rails test` では流さない。カバー率（`coverage/index.html`）は `bin/rails test:full` のあとに見ると、
+両方を合算した数字になる。
 
 ```bash
 docker compose exec app sh -c "bin/rails test:ops"     # 運営者画面のみ
