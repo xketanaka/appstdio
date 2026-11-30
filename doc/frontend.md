@@ -11,10 +11,10 @@ JavaScript と CSS は Vite でビルドする（`vite_rails`）。画面の多�
 | 項目 | 内容 |
 |---|---|
 | ソースの置き場所 | `app/javascript`（`config/vite.json` の `sourceCodeDir`）。`~/` で参照できる |
-| 入口 | `app/javascript/entrypoints/`。ERB の画面は `application.ts` と `application.css` |
+| 入口 | `app/javascript/entrypoints/`。ERB の画面は `application.ts` と `application.css`。ファイル画面は加えて `files.ts` |
 | 言語 | TypeScript。型の検査は `npm run typecheck`（`vue-tsc`） |
 | テスト | Vitest + jsdom + Vue Test Utils。`*.test.ts` を部品の隣に置く。`npm test` |
-| 書式の検査 | ESLint（`eslint.config.js`）。各推奨設定に、二重引用符・セミコロン無しなどの書式を足した緩めの設定。`npm run lint` / `npm run lint:fix` |
+| 書式の検査 | ESLint（`eslint.config.js`）。各推奨設定（Vue は最も緩い `essential`）に、二重引用符・セミコロン無しなどの書式を足した緩めの設定。`npm run lint` / `npm run lint:fix` |
 | 文言 | `config/locales` に置く（ERB と同じ）。Vue の画面へは入れ物のページで渡す |
 
 TypeScript は 6 系に留めている。7 系（Go への移植版）は `vue-tsc` が使う内部の API を
@@ -72,7 +72,7 @@ GET /files/...（どの URL でも）  Files::AppController#show   入れ物の�
 * 左ペインのツリーは、最初はドライブ直下のフォルダだけを読み、深い階層は開いたときに
   `/files/api/tree/children` で読む。フォルダを開くと、そこまでの祖先を自動で開いてそのフォルダを
   選択中にする。作成・移動のあとは、読み込み済みの階層をまとめて読み直す
-* テストは API を `test/integration/files_test.rb`、部品の表示を Vitest（文言は本物の
+* テストは API を `test/integration/files/` の下、部品の表示を Vitest（文言は本物の
   `ja.files_app.yml` を読むのでキーの漏れも拾う）、主な流れを E2E で確かめる（`doc/architecture.md` の「テスト」を参照）
 
 ### ファイルの保存（アップロード・ダウンロード）
@@ -83,14 +83,19 @@ GET /files/...（どの URL でも）  Files::AppController#show   入れ物の�
 ```
 1. POST /files/api/nodes/prepare_upload   権限・大きさ・同名・容量を確かめ、blob と送り先の URL を作る
 2. PUT  <送り先>                          ブラウザが中身を直接送る（開発ではディスク用の受け口）
-3. POST /files/api/nodes/upload           中身の届いた blob をファイル（版1）として登録する
+3. POST /files/api/nodes/upload           中身の届いた blob をファイル（版1）として登録する。
+                                          同じ名前のファイルがあれば、その新しい版として足す
 ```
+
+行のメニューの「新しい版をアップロード」は、入口だけが違う同じ3段で送る
+（`POST /files/api/nodes/:id/versions/prepare_upload` → 送り先へ PUT → `POST /files/api/nodes/:id/versions`）。
 
 * 画面は `@rails/activestorage` の `DirectUpload` を使う（大きなファイルの MD5 を分けて計算する）。
   1段目の応答は、Active Storage 標準の受け口と同じ形にしてある
 * **Active Storage 標準の受け口（`/rails/active_storage/direct_uploads`）は塞いである**
   （`config/routes.rb` の先頭）。ログインも権限も確かめずに保存先への書き込みを許すため
-* 3段目でも、容量と同名を確かめ直す。1段目のあとに埋まりうるため。登録できなければ届いた中身を消す
+* 3段目でも、容量と同名を確かめ直す（版の入口は同名を問わないので容量だけ）。1段目のあとに埋まりうるため。
+  登録できなければ届いた中身を消す
 * 容量は `files_settings.storage_used_bytes` に、上限を超えないときだけ足す1つの UPDATE で数える
 * 送ったが登録まで進まなかった中身は、毎日 `Files::PurgeUnattachedBlobsJob` が消す（1日たったもの）
 * ダウンロードは、閲覧権限を確かめてから、5分だけ有効な保存先の URL へ転送する
@@ -225,10 +230,10 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 
 | `content_for` | 内容 | 例 |
 |---|---|---|
-| `:pane_title` | 左ペインの先頭に出す機能名。スライドメニューの項目名 `menus.*` を使う | ファイル / 管理 |
+| `:pane_title` | 左ペインの先頭に出す機能名。スライドメニューの項目名 `menus.*` を使う | 管理 |
 | `:pane_summary` | スマホ幅の折りたたみの見出し | 今いる画面名 |
 | `:pane` | 左ペインの中身。PC とスマホの2箇所に出るので、中に id を置かない | ツリー / 管理メニュー |
-| `:banner` | 2ペインの上に全幅で出す帯（任意）。画面全体に関わる状態を示す | 特権モード中の表示 |
+| `:banner` | 2ペインの上に全幅で出す帯（任意）。画面全体に関わる状態を示す | 今は使う画面が無い（ファイル画面の特権モードの帯は `App.vue` が描く） |
 
 右ペインの見出しは開いている場所（「組織共有ドライブ」「利用者管理」）なので、
 どの機能にいるかは左ペインの機能名で示す。
@@ -236,7 +241,7 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 渡し方は、左ペインが複数の画面で共通かどうかで分ける。
 
 - **1画面だけの機能**はビューで `content_for` を書き、コントローラで
-  `layout "two_pane"` を指定する
+  `layout "two_pane"` を指定する（今は当てはまる画面が無い）
 - **複数のコントローラで左ペインが共通の機能**（管理）は、`content_for` だけを書いた
   機能別のレイアウトを作り、最後に `render template: "layouts/two_pane"` する。
   レイアウトは `management → two_pane → application` と入れ子になる
