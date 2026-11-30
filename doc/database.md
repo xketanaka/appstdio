@@ -1,7 +1,6 @@
 # データベースの設計
 
-テナント分離（Row Level Security）と、列の型の決まり。全体の方針と他の文書の一覧は
-`doc/architecture.md` を参照。
+テナント分離（Row Level Security）と、列の型の決まり。文書の一覧は `doc/README.md` を参照。
 
 ## テナント分離 (Row Level Security)
 
@@ -58,12 +57,13 @@ Web リクエストでは `TenantContextFilter`（`ApplicationController` に in
 所有者の権限で動く関数 `own_memberships()`（`SECURITY DEFINER`）から引き、`TenantUser.own_memberships`
 として使う。返すのは `app.user_id` の行だけで、未設定なら0件。読み取り専用にしてある。
 
-以前は `tenant_users` の SELECT のポリシーに `user_id = app.user_id` の OR を付けていたが、
-普段の `TenantUser` の問い合わせに、管理者自身の他のテナントでの所属が混ざっていた
-（利用者管理の一覧に1行出ていた）。テナントをまたぐ入口をこの関数1つに限り、検索すれば
-見つかるようにした。ビューにしなかったのは、ビューは既定の権限付与で `appstdio_app` に
-書き込み権限まで付き、単純なビューは更新できるので、所有者の権限で RLS を通らずに
-書き換えられてしまうため（権限の付与・取り消しは `structure.sql` に残らず、取り消しで守れない）。
+テナントをまたぐ入口はこの関数1つに限り、`tenant_users` のポリシーには `user_id = app.user_id` のような
+条件を足さない。足すと、普段の `TenantUser` の問い合わせにも自分の他のテナントでの所属が混ざる
+（利用者管理の一覧に出てしまう）。入口が1つなら、検索すれば見つかる。
+
+この入口はビューにしないこと。ビューは既定の権限付与で `appstdio_app` に書き込み権限まで付き、
+単純なビューは更新できるので、所有者の権限で RLS を通らずに書き換えられてしまう（権限の付与・
+取り消しは `structure.sql` に残らず、取り消しで守れない）。
 
 リクエストでは `TenantContextFilter` が、セッションのテナントを先に `app.tenant_id` に設定してから
 自分の所属行を探し、見つからなければ（所属していない・有効でない）テナントの設定を外す。
@@ -74,12 +74,7 @@ Web リクエストでは `TenantContextFilter`（`ApplicationController` に in
 テナントを設定した接続でクエリが走りうる。`TenantContext.apply` を使う処理を足すときも、
 接続を握った中で呼ぶこと（`TenantContext.switch` は自分で握る）。
 
-セッションには利用者の id ではなく、ログインの印（`User` の `generates_token_for(:session)`）を持つ。
-印はパスワードの salt の一部を含めて署名してあり、リクエストごとに `users` を主キーで1回引いて
-今の salt と比べる。パスワードを変えると、それより前に発行した印はどの端末のものも合わなくなり、
-ログインしていない扱いになる（運営者も `Operator` の同じ印で同じ）。以前は `users` を
-リクエストごとには読まず、セッションの `current_user_id` から `tenant_users` を直接引いていたが、
-それではパスワードを変えても他の端末のログインが切れなかった。
+利用者は、セッションに持つログインの印から `users` を主キーで引いて決める（`doc/accounts.md` の「ログイン」）。
 所属情報は、引いた利用者の id とセッションの `current_tenant_id` から `tenant_users` を引いて解決する。
 
 ジョブ・コンソール・テストなど、リクエスト外から DB を触る場合は `TenantContext` を使う。
