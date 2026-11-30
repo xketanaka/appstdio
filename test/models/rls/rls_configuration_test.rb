@@ -60,6 +60,20 @@ class RlsConfigurationTest < ActiveSupport::TestCase
       "テナント束縛ロールにも適用され、束縛が効かなくなります: #{policies.join(", ")}"
   end
 
+  test "書き込みのポリシーには WITH CHECK が付いている" do
+    policies = ApplicationRecord.with_connection do |connection|
+      connection.select_values(<<~SQL)
+        SELECT tablename || '.' || policyname
+          FROM pg_policies
+         WHERE schemaname = 'public' AND cmd IN ('INSERT', 'UPDATE', 'ALL') AND with_check IS NULL
+         ORDER BY 1
+      SQL
+    end
+
+    assert_empty policies,
+      "WITH CHECK が無いと、書き込む行の tenant_id を確かめず、他のテナントの行を作れてしまいます: #{policies.join(", ")}"
+  end
+
   test "tenant_id を持つテーブルは必ず RLS が有効になっている" do
     unprotected = ApplicationRecord.with_connection do |connection|
       connection.select_values(<<~SQL)
