@@ -3,6 +3,8 @@ require "simplecov"
 
 SimpleCov.start "rails" do
   enable_coverage :branch
+  # 利用者側と運営者画面（bin/rails test:ops）は別のプロセスで流す。名前を分けると、続けて流した結果を合算する
+  command_name ENV["OPS_CONSOLE"] == "1" ? "ops" : "app"
 
   # Exclude unnecessary files from coverage
   skip "/test/"
