@@ -18,6 +18,10 @@ module Management
       @files_setting.version_retention_days = params[:version_retention_days].presence
 
       if @setting.save_with(@files_setting)
+        # 利用しないにしてもプロジェクトのグループの状態は変えないので、残っているものを知らせる
+        if @setting.saved_change_to_projects_enabled?(to: false) && (count = Project.active.count).positive?
+          flash[:warn] = t(".active_projects_remain", count:)
+        end
         redirect_to management_tenant_setting_path, notice: t("messages.saved")
       else
         render :edit, status: :unprocessable_entity
