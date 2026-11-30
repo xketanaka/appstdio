@@ -73,7 +73,7 @@ Rails のシャード機構で1プロセス内に2接続を持つ構成も検討
 
 ビューでは lazy lookup を使う。`app/views/sessions/new.html.erb` の `t(".title")` は
 `ja.sessions.new.title` を引く。レイアウトや partial でも同じで、
-`app/views/partial/_paginate.html.erb` の `t(".next")` は `ja.partial.paginate.next`。
+`app/views/partial/_drawer_item.html.erb` の `t(".coming_soon")` は `ja.partial.drawer_item.coming_soon`。
 
 キーがビューのパスと1対1で対応するので、ビューを移動・削除したときに対応する
 文言を見つけやすい。
