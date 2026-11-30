@@ -1,18 +1,11 @@
 require "test_helper"
 
 class ManagementTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @owner = User.create!(email: "owner@example.com", password: PASSWORD)
-    @admin = User.create!(email: "admin@example.com", password: PASSWORD)
-    @member = User.create!(email: "member@example.com", password: PASSWORD)
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: @owner, display_name: "オーナーさん", role: :owner, status: :active)
-      TenantUser.create!(tenant: @tenant, user: @admin, display_name: "管理者さん", role: :admin, status: :active)
-      TenantUser.create!(tenant: @tenant, user: @member, display_name: "メンバーさん", role: :member, status: :active)
-    end
+    @owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner).user
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin).user
+    @member = create_member(@tenant, email: "member@example.com", display_name: "メンバーさん", role: :member).user
   end
 
   teardown do
@@ -95,13 +88,5 @@ class ManagementTest < ActionDispatch::IntegrationTest
   test "未ログインでは開けない" do
     get management_users_path
     assert_redirected_to login_path
-  end
-
-  private
-
-  def login(user)
-    post login_path, params: { email: user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

@@ -1,17 +1,15 @@
 require "test_helper"
 
 class ProjectsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   # プロジェクト機能を利用する。佐藤さんは「新製品開発」（プロジェクト管理者）と「社内改善」、
   # 利用停止中の「旧基盤」に参加。山田さんは「新製品開発」だけ。管理者さんはどれにも参加していない
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @sato = create_member(@tenant, email: "sato@example.com", display_name: "佐藤さん", role: :member)
+    @yamada = create_member(@tenant, email: "yamada@example.com", display_name: "山田さん", role: :member)
     in_tenant do
       TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: true)
-      @admin = create_user("admin", "管理者さん", role: :admin)
-      @sato = create_user("sato", "佐藤さん")
-      @yamada = create_user("yamada", "山田さん")
       @product = create_project("新製品開発", labels: %w[社外], members: { @sato => :leader, @yamada => :member })
       @kaizen = create_project("社内改善", members: { @sato => :member })
       @legacy = create_project("旧基盤", members: { @sato => :member })
@@ -25,22 +23,11 @@ class ProjectsTest < ActionDispatch::IntegrationTest
 
   def in_tenant(&) = TenantContext.switch(tenant: @tenant, &)
 
-  def create_user(account, name, role: :member)
-    TenantUser.create!(tenant: @tenant, user: User.create!(email: "#{account}@example.com", password: PASSWORD),
-      display_name: name, role:, status: :active)
-  end
-
   def create_project(name, members:, labels: [])
     Project.build(tenant: @tenant).tap do |project|
       project.save_with(name:, label_names: labels)
       members.each { |user, role| GroupMember.create!(tenant: @tenant, group: project.group, tenant_user: user, role:) }
     end
-  end
-
-  def login(tenant_user)
-    post login_path, params: { email: tenant_user.user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 
   def switcher_entries

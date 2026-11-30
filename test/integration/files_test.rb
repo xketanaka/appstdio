@@ -3,20 +3,14 @@ require "test_helper"
 # 画面の表示は Vue（app/javascript/files）が受け持つので、ここでは入れ物のページと
 # API の応答を確かめる。表示のしかたは Vitest、通しの動きは system test で確かめる
 class FilesTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @owner_user = User.create!(email: "owner@example.com", password: PASSWORD)
-    @member_user = User.create!(email: "member@example.com", password: PASSWORD)
+    @owner = create_member(@tenant, email: "owner@example.com", display_name: "管理者さん", role: :owner)
+    @member = create_member(@tenant, email: "member@example.com", display_name: "一般さん", role: :member)
+    @owner_user = @owner.user
+    @member_user = @member.user
 
     TenantContext.switch(tenant: @tenant) do
-      @owner = TenantUser.create!(
-        tenant: @tenant, user: @owner_user, display_name: "管理者さん", role: :owner, status: :active,
-      )
-      @member = TenantUser.create!(
-        tenant: @tenant, user: @member_user, display_name: "一般さん", role: :member, status: :active,
-      )
       @root = Files::Drive.shared_root(@tenant)
       @everyone = Group.everyone_of(@tenant)
       @sales = node(:folder, "営業", @root)
@@ -1113,12 +1107,6 @@ class FilesTest < ActionDispatch::IntegrationTest
 
   def json
     response.parsed_body
-  end
-
-  def login(user)
-    post login_path, params: { email: user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 
   def node(kind, name, parent)

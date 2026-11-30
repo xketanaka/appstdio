@@ -1,8 +1,6 @@
 require "test_helper"
 
 class PasswordResetsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
     @user = User.create!(email: "a@example.com", password: PASSWORD, last_signed_in_at: 1.day.ago)

@@ -1,17 +1,13 @@
 require "test_helper"
 
 class ManagementUsersTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   # 全社 > 営業部・開発部。佐藤さんは営業部（グループ管理者）と、停止中の旧企画部に所属
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    @admin = User.create!(email: "admin@example.com", password: PASSWORD)
+    @admin_member = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @admin = @admin_member.user
+    @sato = create_member(@tenant, email: "sato@example.com", display_name: "佐藤さん", role: :member)
     TenantContext.switch(tenant: @tenant) do
-      @admin_member = TenantUser.create!(tenant: @tenant, user: @admin, display_name: "管理者さん", role: :admin, status: :active)
-      @sato = TenantUser.create!(tenant: @tenant, user: User.create!(email: "sato@example.com", password: PASSWORD),
-        display_name: "佐藤さん", role: :member, status: :active)
-
       @company = Group.create!(tenant: @tenant, name: "全社")
       @sales = Group.create!(tenant: @tenant, parent: @company, name: "営業部")
       @dev = Group.create!(tenant: @tenant, parent: @company, name: "開発部")
@@ -164,11 +160,8 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "オーナーはオーナーを追加できる" do
-    owner = TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: User.create!(email: "owner@example.com", password: PASSWORD),
-        display_name: "オーナーさん", role: :owner, status: :active)
-    end
-    login(owner.user)
+    owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
+    login(owner)
     get new_management_user_path
     assert_select "#user-form input[type=radio][name=?]", "tenant_user[role]", 3
     assert_select "#user-form label", text: "オーナー"
@@ -215,10 +208,7 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "オーナーと自分自身は削除できない" do
-    owner = TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: User.create!(email: "owner@example.com", password: PASSWORD),
-        display_name: "オーナーさん", role: :owner, status: :active)
-    end
+    owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
     login(@admin)
 
     [owner, @admin_member].each do |tenant_user|
@@ -277,7 +267,7 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "管理者は、オーナーの権限を変えられず、オーナーにもできない" do
-    owner = create_owner("owner@example.com", "オーナーさん")
+    owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
     login(@admin)
 
     get edit_management_user_path(owner)
@@ -292,9 +282,9 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "オーナーは、他のオーナーを管理者にできるが、有効なオーナーが1人もいなくなる変更はできない" do
-    owner = create_owner("owner@example.com", "オーナーさん")
-    other = create_owner("owner2@example.com", "二人目のオーナーさん")
-    login(owner.user)
+    owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
+    other = create_member(@tenant, email: "owner2@example.com", display_name: "二人目のオーナーさん", role: :owner)
+    login(owner)
 
     get edit_management_user_path(other)
     assert_equal %w[member admin owner], css_select("#role-choices input").map { it["value"] }
@@ -402,7 +392,7 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "自分と招待中の人は利用停止にできず、オーナーを止められるのはオーナーだけ" do
-    owner = create_owner("owner@example.com", "オーナーさん")
+    owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
     invited = TenantContext.switch(tenant: @tenant) do
       TenantUser.create!(tenant: @tenant, user: User.create!(email: "new@example.com", password: PASSWORD),
         display_name: "新人さん", status: :invited)
@@ -429,28 +419,10 @@ class ManagementUsersTest < ActionDispatch::IntegrationTest
 
   test "他のテナントの人の詳細は開けない" do
     other = Tenant.setup!(name: "テナントB")
-    outsider = TenantContext.switch(tenant: other) do
-      TenantUser.create!(tenant: other, user: User.create!(email: "b@example.com", password: PASSWORD),
-        display_name: "Bさん", status: :active)
-    end
+    outsider = create_member(other, email: "b@example.com", display_name: "Bさん", role: :member)
     login(@admin)
 
     get management_user_path(outsider)
     assert_response :not_found
-  end
-
-  private
-
-  def create_owner(email, display_name)
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: User.create!(email:, password: PASSWORD), display_name:,
-        role: :owner, status: :active)
-    end
-  end
-
-  def login(user)
-    post login_path, params: { email: user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

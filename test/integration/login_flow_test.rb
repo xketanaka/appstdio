@@ -1,13 +1,11 @@
 require "test_helper"
 
 class LoginFlowTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
     @other_tenant = Tenant.setup!(name: "テナントB")
-    @user = User.create!(email: "a@example.com", password: PASSWORD)
-    @membership = join(@tenant, display_name: "Aさん", role: :owner)
+    @membership = create_member(@tenant, email: "a@example.com", display_name: "Aさん", role: :owner)
+    @user = @membership.user
   end
 
   teardown do
@@ -46,7 +44,7 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "選択済みなら所属が1件でも一覧を出す（切り替えの導線）" do
-    login_and_select
+    login(@user)
 
     get select_tenant_path
     assert_response :success
@@ -118,7 +116,7 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "ログアウトするとセッションが破棄される" do
-    login_and_select
+    login(@user)
     assert_equal @user, User.find_by_token_for(:session, session[:user_token])
 
     delete logout_path
@@ -149,18 +147,10 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
 
   private
 
-  def join(tenant, display_name:, role: :member)
+  # 同じアカウントに、別のテナントの所属を足す
+  def join(tenant, display_name:)
     TenantContext.switch(tenant: tenant) do
-      TenantUser.create!(
-        tenant: tenant, user: @user, display_name: display_name, role: role, status: :active,
-      )
+      TenantUser.create!(tenant: tenant, user: @user, display_name: display_name, role: :member, status: :active)
     end
-  end
-
-  # 所属1件なので、ログインすると自動でテナントが選択される
-  def login_and_select
-    post login_path, params: { email: @user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

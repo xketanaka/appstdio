@@ -1,18 +1,11 @@
 require "test_helper"
 
 class ProfileTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
     @other_tenant = Tenant.setup!(name: "テナントB")
-    @user = User.create!(email: "a@example.com", password: PASSWORD)
-    @membership = TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(
-        tenant: @tenant, user: @user, display_name: "Aさん", role: :owner, status: :active,
-      )
-    end
-    login
+    @membership = create_member(@tenant, email: "a@example.com", display_name: "Aさん", role: :owner)
+    login(@membership)
   end
 
   teardown do
@@ -56,13 +49,5 @@ class ProfileTest < ActionDispatch::IntegrationTest
 
     get profile_path
     assert_redirected_to login_path
-  end
-
-  private
-
-  def login
-    post login_path, params: { email: @user.email, password: PASSWORD }
-    follow_redirect!   # 所属が1件なのでテナントは自動で選択される
-    follow_redirect!
   end
 end

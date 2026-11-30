@@ -136,6 +136,16 @@ E2E は1つの操作につき主な流れを1本程度にする。遅く、落�
 足りなければフィクスチャやファクトリを使う。テストで大事な前提（権限や状態）は、共通の部品の中で
 決めずに呼ぶ側に書かせる。
 
+今ある共通の部品は `test/support/login_helper.rb`（結合テストと運営者画面のテストで使える）。
+
+* `create_member(tenant, email:, display_name:, role:)`: 有効な所属を持つ利用者を新しいアカウントで作る
+* `login(user)`: ログインする（所属が1つならテナントに入ったところまで進む）
+* `create_operator(email:, display_name:)` / `login_as_operator(operator)`: 運営者を作る・ログインする
+* パスワードは定数 `PASSWORD`
+
+招待中・停止中の所属や、1つのアカウントに複数のテナントの所属を持たせる場面、ログインそのものを
+確かめるテストは、部品を使わずにそのテストに書く。
+
 ### カバー率
 
 SimpleCov で測り、`coverage/index.html` に出す。利用者側（`app`）と運営者画面（`ops`）は別のプロセスで

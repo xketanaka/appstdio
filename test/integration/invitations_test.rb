@@ -1,15 +1,10 @@
 require "test_helper"
 
 class InvitationsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
     @other_tenant = Tenant.setup!(name: "テナントB")
-    TenantContext.switch(tenant: @tenant) do
-      @admin = TenantUser.create!(tenant: @tenant, user: User.create!(email: "admin@example.com", password: PASSWORD),
-        display_name: "管理者さん", role: :admin, status: :active)
-    end
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
     ActionMailer::Base.deliveries.clear
   end
 
@@ -17,16 +12,9 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     TenantContext.clear
   end
 
-  # テナントが1つならテナントの選択を経て入る
-  def login(email, password = PASSWORD)
-    post login_path, params: { email:, password: }
-    follow_redirect!
-    follow_redirect!
-  end
-
   # 利用者を追加して招待メールを送り、メールの URL のパスを返す
   def invite(email, display_name: "新人さん")
-    login("admin@example.com")
+    login(@admin)
     perform_enqueued_jobs do
       post management_users_path, params: { tenant_user: { email:, display_name:, role: "member", label_names: "" } }
     end
@@ -129,7 +117,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
   test "パスワードを決めたあとに開いた URL と、別の人でログインして開いた URL では参加させない" do
     path = invite("new@example.com")
 
-    login("admin@example.com")
+    login(@admin)
     get path
     assert_select "#other-account", text: /admin@example.com/
     patch path, params: { password: "newpassword1", password_confirmation: "newpassword1" }
@@ -166,7 +154,7 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     old_path = invite("new@example.com")
     tenant_user = tenant_user_of("new@example.com")
 
-    login("admin@example.com")
+    login(@admin)
     get management_user_path(tenant_user)
     assert_select "#invitation", text: /有効期限は/
     travel 1.second do
@@ -193,17 +181,14 @@ class InvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "有効な人には再送できず、メンバーは再送できない" do
-    login("admin@example.com")
+    login(@admin)
     post resend_invitation_management_user_path(@admin)
     assert_response :not_found
 
     invite("new@example.com")
     tenant_user = tenant_user_of("new@example.com")
-    TenantContext.switch(tenant: @tenant) do
-      TenantUser.create!(tenant: @tenant, user: User.create!(email: "member@example.com", password: PASSWORD),
-        display_name: "メンバーさん", role: :member, status: :active)
-    end
-    login("member@example.com")
+    member = create_member(@tenant, email: "member@example.com", display_name: "メンバーさん", role: :member)
+    login(member)
     post resend_invitation_management_user_path(tenant_user)
     assert_response :not_found
   end

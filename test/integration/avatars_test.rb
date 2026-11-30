@@ -1,23 +1,14 @@
 require "test_helper"
 
 class AvatarsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
     @other_tenant = Tenant.setup!(name: "テナントB")
     @dir = Dir.mktmpdir
-    TenantContext.switch(tenant: @tenant) do
-      @admin = TenantUser.create!(tenant: @tenant, user: User.create!(email: "admin@example.com", password: PASSWORD),
-        display_name: "管理者さん", role: :admin, status: :active)
-      @sato = TenantUser.create!(tenant: @tenant, user: User.create!(email: "sato@example.com", password: PASSWORD),
-        display_name: "佐藤さん", role: :member, status: :active)
-    end
-    TenantContext.switch(tenant: @other_tenant) do
-      @outsider = TenantUser.create!(tenant: @other_tenant, user: User.create!(email: "b@example.com", password: PASSWORD),
-        display_name: "Bさん", role: :owner, status: :active)
-      @outsider.replace_avatar(image_path)
-    end
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @sato = create_member(@tenant, email: "sato@example.com", display_name: "佐藤さん", role: :member)
+    @outsider = create_member(@other_tenant, email: "b@example.com", display_name: "Bさん", role: :owner)
+    TenantContext.switch(tenant: @other_tenant) { @outsider.replace_avatar(image_path) }
   end
 
   teardown do
@@ -177,13 +168,5 @@ class AvatarsTest < ActionDispatch::IntegrationTest
     get files_api_share_candidates_path, params: { q: "さん" }
     candidates = response.parsed_body["candidates"].to_h { [it["name"], it["avatar_url"]] }
     assert_equal({ "管理者さん" => nil, "佐藤さん" => src }, candidates.slice("管理者さん", "佐藤さん"))
-  end
-
-  private
-
-  def login(tenant_user)
-    post login_path, params: { email: tenant_user.user.email, password: PASSWORD }
-    follow_redirect!
-    follow_redirect!
   end
 end

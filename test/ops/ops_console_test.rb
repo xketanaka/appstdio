@@ -2,8 +2,6 @@ require "test_helper"
 
 # 通常の bin/rails test では動かない。bin/rails test:ops で実行する
 class OpsConsoleTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     unless Rails.configuration.x.ops_console
       skip("運営者画面のテストは bin/rails test:ops で実行する")
@@ -11,15 +9,8 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
 
     @tenant_a = Tenant.setup!(name: "テナントA")
     @tenant_b = Tenant.setup!(name: "テナントB")
-
-    @operator = Operator.create!(
-      email: "operator@example.com", password: PASSWORD, display_name: "運用担当", status: :active,
-    )
-
-    @tenant_member = User.create!(email: "member@example.com", password: PASSWORD)
-    TenantUser.create!(
-      tenant: @tenant_a, user: @tenant_member, display_name: "Aさん", status: :active,
-    )
+    @operator = create_operator(email: "operator@example.com", display_name: "運用担当")
+    @tenant_member = create_member(@tenant_a, email: "member@example.com", display_name: "Aさん", role: :member).user
   end
 
   test "運営者としてログインしテナント一覧を見る" do
@@ -37,7 +28,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   end
 
   test "所属ユーザ数はテナントを跨いで数えられる" do
-    login_as_operator
+    login_as_operator(@operator)
     get ops_root_path
 
     assert_select "#tenant-table tbody tr:first-child td:nth-child(3)", text: "1"
@@ -47,7 +38,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   test "所属ユーザ数に、利用者管理で削除した人は数えない" do
     deleted = User.create!(email: "deleted@example.com", password: PASSWORD)
     TenantUser.create!(tenant: @tenant_a, user: deleted, display_name: "削除さん", status: :deleted)
-    login_as_operator
+    login_as_operator(@operator)
     get ops_root_path
 
     assert_select "#tenant-table tbody tr:first-child td:nth-child(3)", text: "1"
@@ -85,7 +76,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   end
 
   test "パスワードを変えると、他の端末のログインは切れる" do
-    login_as_operator
+    login_as_operator(@operator)
     get ops_root_path
     assert_response :success
 
@@ -95,7 +86,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   end
 
   test "ログイン中に停止すると入れなくなる" do
-    login_as_operator
+    login_as_operator(@operator)
     @operator.update!(status: :suspended)
 
     get ops_root_path
@@ -111,7 +102,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   end
 
   test "ログアウトすると運営者画面に入れなくなる" do
-    login_as_operator
+    login_as_operator(@operator)
 
     delete ops_logout_path
     assert_redirected_to ops_login_path
@@ -122,7 +113,7 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
   end
 
   test "メニューからテナント一覧と運営者へ行ける" do
-    login_as_operator
+    login_as_operator(@operator)
     get ops_root_path
 
     assert_select "button[data-drawer-open]"
@@ -147,11 +138,5 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
 
     get "/select_tenant"
     assert_response :not_found
-  end
-
-  private
-
-  def login_as_operator
-    post ops_login_path, params: { email: @operator.email, password: PASSWORD }
   end
 end

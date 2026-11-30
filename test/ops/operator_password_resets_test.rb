@@ -2,12 +2,10 @@ require "test_helper"
 
 # 通常の bin/rails test では動かない。bin/rails test:ops で実行する
 class OperatorPasswordResetsTest < ActionDispatch::IntegrationTest
-  PASSWORD = "password1234".freeze
-
   setup do
     skip("運営者画面のテストは bin/rails test:ops で実行する") unless Rails.configuration.x.ops_console
 
-    @operator = Operator.create!(email: "operator@example.com", password: PASSWORD, display_name: "運用担当", status: :active)
+    @operator = create_operator(email: "operator@example.com", display_name: "運用担当")
     ActionMailer::Base.deliveries.clear
   end
 
