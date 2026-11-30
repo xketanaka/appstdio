@@ -691,9 +691,6 @@ ja:
       close: "メニューを閉じる"
     drawer_item:
       coming_soon: "準備中"
-    paginate:
-      previous: "« 前"
-      next: "次 »"
 
   menus:
     projects: "プロジェクト"

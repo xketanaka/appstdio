@@ -13,38 +13,6 @@ class ApplicationController < ActionController::Base
   before_action :login_required
   before_action :tenant_required
 
-  class BaseForm
-    include ActiveModel::Model
-    # include ::Mixin::PathBuilder
-    attr_accessor :user, :count
-
-    def initialize(args = nil)
-      args_hash = args.respond_to?(:to_unsafe_hash) ? args.to_unsafe_hash : args
-      super(args_hash ? self.initial.merge(args_hash) : self.initial)
-      self.page ||= 1
-    end
-
-    def initial
-      {}
-    end
-
-    def self.form_name
-      self.model_name.singular
-    end
-
-    def to_hash
-      form_name = self.class.form_name
-      instance_variables
-        .map { |var| var.to_s.tr('@', '') }
-        .select { |var| self.class.method_defined?("#{var}=") && self.class.method_defined?(var) }
-        .each_with_object({}) do |var, hash|
-        next if var === "user"
-
-        hash["#{form_name}[#{var}]".to_sym] = instance_variable_get("@#{var}".to_sym)
-      end
-    end
-  end
-
   def login_required
     return if logged_in?
 
@@ -71,21 +39,13 @@ class ApplicationController < ActionController::Base
 
   rescue_from ActiveRecord::RecordNotFound do |e|
     error_log(e, logger)
-    render_error(404, e)
+    render file: Rails.root.join("public/404.html"), status: :not_found, layout: false
   end
 
   rescue_from ActiveRecord::RecordNotUnique do |e|
     error_log(e, logger)
     flash[:error] = I18n.t("messages.record_dupplicated")
     redirect_to top_page_path
-  end
-
-  def render_error(status, e)
-    if request.xhr?
-      render js: "alert('#{I18n.t("messages.http.errors.js.#{status}")}')", status: status
-    else
-      render file: Rails.root.join("public/#{status}.html"), status: status, layout: false
-    end
   end
 
   def error_log(e, logger)
