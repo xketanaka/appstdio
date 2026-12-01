@@ -9,8 +9,21 @@ DOCUMENTS = ["CLAUDE.md", "docker/README.md", *Dir["doc/*.md"]].sort.freeze
 PATH = %r{`((?:app|bin|config|db|doc|docker|lib|public|test|\.claude|\.github)/[^`\s#]*)}
 HEADING_REFERENCE = /`(doc\/[\w.]+\.md)` の「([^」]+)」/
 
-missing_paths = DOCUMENTS.flat_map do |document|
-  File.read(document).scan(PATH).flatten.uniq.reject { |path| path.include?("<") }.filter_map do |path|
+paths = DOCUMENTS.to_h do |document|
+  [document, File.read(document).scan(PATH).flatten.uniq.reject { |path| path.include?("<") }]
+end
+# ビルドの出力先など git が無視する物は、手元にはあっても CI のチェックアウトには無いので確かめない
+# 開発環境のコンテナではリポジトリの持ち主が実行するユーザーと違い、safe.directory が無いと git が拒む
+ignored = IO.popen(["git", "-c", "safe.directory=#{Dir.pwd}", "check-ignore", "--stdin"], "r+") do |io|
+  io.puts(paths.values.flatten.uniq)
+  io.close_write
+  io.read.split("\n")
+end
+# check-ignore は、無視する物が1つも無いと 1 で終わる
+abort "git check-ignore が失敗しました" unless [0, 1].include?($?.exitstatus)
+
+missing_paths = paths.flat_map do |document, document_paths|
+  (document_paths - ignored).filter_map do |path|
     found = path.include?("*") ? Dir.glob(path).any? : File.exist?(path)
     "#{document}: #{path}" unless found
   end
