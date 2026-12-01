@@ -195,10 +195,11 @@ docker compose cp app:/tmp/e2e-results ./tmp/
 docker compose run --rm app sh -c "bin/rails test"
 ```
 
-## 文書の検査
+## 書き方と文書の検査
 
-文書が指すファイルと参照する見出しがあるかは、テストではなく `bin/doc-lint` で確かめる（CI でも流れる）。
+アプリの動きではない決まりは、テストではなくスクリプトで確かめる（CI でも流れる）。
 
 ```bash
-docker compose exec app bin/doc-lint
+docker compose exec app bin/text-lint   # 画面の文言がソースに直接書かれていないか
+docker compose exec app bin/doc-lint    # 文書が指すファイルと参照する見出しがあるか
 ```
