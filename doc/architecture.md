@@ -139,13 +139,9 @@ E2E は1つの操作につき主な流れを1本程度にする。遅く、落�
 足りなければフィクスチャやファクトリを使う。テストで大事な前提（権限や状態）は、共通の部品の中で
 決めずに呼ぶ側に書かせる。
 
-今ある共通の部品は `test/support/login_helper.rb`（結合テストと運営者画面のテストで使える）。
+共通の部品は `test/support/` に置く（結合テストと運営者画面のテストで使える）。何があるかはそこを見る。
 
-* `create_member(tenant, email:, display_name:, role:)`: 有効な所属を持つ利用者を新しいアカウントで作る
-* `login(user)`: ログインする（所属が1つならテナントに入ったところまで進む）
-* `create_operator(email:, display_name:)` / `login_as_operator(operator)`: 運営者を作る・ログインする
-* パスワードは定数 `PASSWORD`
-
+ログインの部品（`test/support/login_helper.rb`）が作るのは、有効な所属を持つ利用者と有効な運営者だけ。
 招待中・停止中の所属や、1つのアカウントに複数のテナントの所属を持たせる場面、ログインそのものを
 確かめるテストは、部品を使わずにそのテストに書く。
 
@@ -191,7 +187,7 @@ Rails の system test（Capybara）ではなく、Playwright を TypeScript で�
 |---|---|
 | `lint` | main 以外のブランチでは `rubocop --autocorrect` と `npm run lint:fix`（ESLint）で直せるものを直し、差分があれば `style: rubocop と ESLint の自動修正を当てる` としてそのブランチにコミットして push する。そのあと両方とも違反が残っていないかを確かめる |
 | `frontend` | `npm run typecheck` で型を検査し、`npm test` で Vitest を実行する |
-| `test` | PostgreSQL 18 のサービスに `docker/files/db/initdb/01_roles.sql` でロールを作り、所有者ロールでテスト用の DB を作り、`bin/vite build` でアセットをビルドし、Playwright のブラウザを入れてから `bin/rails test:full` を実行する。失敗したら E2E のレポートとトレースを成果物として残す |
+| `test` | 開発環境と同じロール（`docker/files/db/initdb/01_roles.sql`）を作った PostgreSQL 18 で、`bin/rails test:full` を実行する。失敗したら E2E のレポートとトレースを成果物として残す。準備の手順は `ci.yml` を見る |
 
 注意すること。
 

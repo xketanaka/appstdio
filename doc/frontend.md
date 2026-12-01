@@ -174,12 +174,10 @@ Windows では游ゴシックやメイリオになり、OS ごとに見た目が
 ### 開閉する UI は標準の要素で作る
 
 ERB の画面では JavaScript のフレームワークを使わないため、開閉を伴う UI は HTML の標準要素で
-組み立てる。`app/javascript/entrypoints/application.ts` が補うのは、標準では付いてこない動作だけ。
+組み立てる。JavaScript（`app/javascript/entrypoints/application.ts` から読むもの）で補うのは、標準では
+付いてこない動作（外側のクリックで閉じる、など）だけにする。何を補っているかは `application.ts` を見る。
 
-| UI | 要素 | JavaScript で補っている分 |
-|---|---|---|
-| アカウントのプルダウン | `details` / `summary` | 外側クリックと Esc で閉じる |
-| 左のスライドメニュー | `dialog` (`showModal`) | 開閉と backdrop クリックで閉じる |
+* プルダウンは `details` / `summary`、スライドメニューやダイアログは `dialog`（`showModal`）で作る
 
 `dialog` の `showModal` を使うと backdrop、Esc での終了、フォーカスの閉じ込めが
 標準で付く。プルダウンに `dialog` を使わないのは、top layer に上がるため CSS anchor
