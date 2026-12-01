@@ -48,6 +48,9 @@ jobs:
       - name: 違反が残っていないか確かめる（ESLint）
         run: npm run lint
 
+      - name: 文書が指す物と見出しがあるか確かめる
+        run: bin/doc-lint
+
   frontend:
     runs-on: ubuntu-latest
     steps:

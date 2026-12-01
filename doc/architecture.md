@@ -105,7 +105,7 @@ Rails のシャード機構で1プロセス内に2接続を持つ構成も検討
 | リクエストの土台 | `TenantContextFilter` など、どの画面にも効く仕組み。発行する SQL や DB 接続の握り方まで見る | `test/controllers` | 同上 |
 | ジョブ | 定期ジョブが、対象のものだけを処理すること | `test/jobs` | 同上 |
 | 結合 | サーバの約束事。401 / 403 / 404 の出し分け、API が返す中身、422 の文、送るメール。ERB の画面は表示の中身まで（`assert_select`） | `test/integration` | 同上 |
-| 静的な検査 | ソースの書き方の決まり（ビューと Vue に文言を直接書かない）、文書が指す物の実在 | `test/views`、`test/docs` | 同上 |
+| 静的な検査 | ソースの書き方の決まり（ビューと Vue に文言を直接書かない） | `test/views` | 同上 |
 | 運営者画面 | 運営者画面の結合テスト。ルートと DB のロールが違うので、別のプロセスで流す | `test/ops` | `bin/rails test:ops` |
 | 部品（Vitest） | Vue の部品と関数が、与えたデータでどう描き、どう反応するか | `app/javascript/**/*.test.ts` | `npm test`（`vite` コンテナ） |
 | E2E（Playwright） | 利用者の主な流れを、実際の操作で端から端まで動かす | `test/e2e` | `npx playwright test` |
@@ -185,7 +185,7 @@ Rails の system test（Capybara）ではなく、Playwright を TypeScript で�
 
 | ジョブ | 内容 |
 |---|---|
-| `lint` | main 以外のブランチでは `rubocop --autocorrect` と `npm run lint:fix`（ESLint）で直せるものを直し、差分があれば `style: rubocop と ESLint の自動修正を当てる` としてそのブランチにコミットして push する。そのあと両方とも違反が残っていないかを確かめる |
+| `lint` | main 以外のブランチでは `rubocop --autocorrect` と `npm run lint:fix`（ESLint）で直せるものを直し、差分があれば `style: rubocop と ESLint の自動修正を当てる` としてそのブランチにコミットして push する。そのあと両方とも違反が残っていないかを確かめ、`bin/doc-lint` で文書が指す物と見出しがあるかを確かめる |
 | `frontend` | `npm run typecheck` で型を検査し、`npm test` で Vitest を実行する |
 | `test` | 開発環境と同じロール（`docker/files/db/initdb/01_roles.sql`）を作った PostgreSQL 18 で、`bin/rails test:full` を実行する。失敗したら E2E のレポートとトレースを成果物として残す。準備の手順は `ci.yml` を見る |
 
@@ -197,6 +197,8 @@ Rails の system test（Capybara）ではなく、Playwright を TypeScript で�
   行わない。自動で直せない違反が残ればジョブが失敗する
 * rubocop と ESLint の自動修正を1つのジョブにまとめているのは、別のジョブにすると両方が
   同じブランチへ push し、後から push した方が拒否されるため
+* 文書の検査はテストにせず、リンタと同じ `lint` ジョブで流す。テストはアプリの動きを確かめるもので、
+  文書を書き換えただけで落ちるのは筋が違うため
 * GitHub Actions が push したコミットでは、ワークフローは再び動かない。自動修正の
   コミットに対するテストは走らない（自動修正は書式の修正に限られるため）
 * CI は Docker の開発環境ではなく、GitHub のランナーに直接 Ruby を入れて動かす。
