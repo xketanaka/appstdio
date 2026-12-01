@@ -105,7 +105,7 @@ Rails のシャード機構で1プロセス内に2接続を持つ構成も検討
 | リクエストの土台 | `TenantContextFilter` など、どの画面にも効く仕組み。発行する SQL や DB 接続の握り方まで見る | `test/controllers` | 同上 |
 | ジョブ | 定期ジョブが、対象のものだけを処理すること | `test/jobs` | 同上 |
 | 結合 | サーバの約束事。401 / 403 / 404 の出し分け、API が返す中身、422 の文、送るメール。ERB の画面は表示の中身まで（`assert_select`） | `test/integration` | 同上 |
-| 静的な検査 | ソースの書き方の決まり（ビューと Vue に文言を直接書かない） | `test/views` | 同上 |
+| 静的な検査 | ソースの書き方の決まり（ビューと Vue に文言を直接書かない）、文書が指す物の実在 | `test/views`、`test/docs` | 同上 |
 | 運営者画面 | 運営者画面の結合テスト。ルートと DB のロールが違うので、別のプロセスで流す | `test/ops` | `bin/rails test:ops` |
 | 部品（Vitest） | Vue の部品と関数が、与えたデータでどう描き、どう反応するか | `app/javascript/**/*.test.ts` | `npm test`（`vite` コンテナ） |
 | E2E（Playwright） | 利用者の主な流れを、実際の操作で端から端まで動かす | `test/e2e` | `npx playwright test` |
