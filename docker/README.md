@@ -194,3 +194,11 @@ docker compose cp app:/tmp/e2e-results ./tmp/
 ```bash
 docker compose run --rm app sh -c "bin/rails test"
 ```
+
+## 文書の検査
+
+文書が指すファイルと参照する見出しがあるかは、テストではなく `bin/doc-lint` で確かめる（CI でも流れる）。
+
+```bash
+docker compose exec app bin/doc-lint
+```
