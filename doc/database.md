@@ -99,7 +99,7 @@ status を再確認しない**。
 ### 新しくテナントスコープのテーブルを追加するとき
 
 `tenant_id` を持つテーブルには必ず RLS を有効にしてポリシーを張る。
-書き方は `db/migrate/20260904220000_enable_row_level_security.rb` を参照。
+書き方は `db/migrate/20261128100000_create_project_visits.rb` を参照（操作ごとに4つのポリシーを張る）。
 
 - 更新系のポリシーには `WITH CHECK` を必ず付ける（無いと他テナントの行を作れてしまう）
 - 適用先ロールを `TO appstdio_app` で明示する。省略すると `PUBLIC` 宛になり、

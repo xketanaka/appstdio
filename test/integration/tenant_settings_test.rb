@@ -3,7 +3,8 @@ require "test_helper"
 class TenantSettingsTest < ActionDispatch::IntegrationTest
   setup do
     @tenant = Tenant.setup!(name: "テナントA")
-    login(create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner))
+    @owner = create_member(@tenant, email: "owner@example.com", display_name: "オーナーさん", role: :owner)
+    login(@owner)
   end
 
   teardown do
@@ -139,6 +140,36 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     assert_not_predicate setting, :projects_enabled?
     # 利用しないに戻しても、「プロジェクト」グループは消さない
     TenantContext.switch(tenant: @tenant) { assert Group.project_root.exists? }
+  end
+
+  test "利用しないにしたとき、有効なプロジェクトが残っていれば、止め方を案内する" do
+    update_setting(projects_enabled: true)
+    TenantContext.switch(tenant: @tenant) do
+      Project.build(tenant: @tenant).save_with(name: "基幹システム更改", label_names: [])
+      Project.build(tenant: @tenant).save_with(name: "新人研修", label_names: [])
+      Project.build(tenant: @tenant).tap { it.save_with(name: "旧システム保守", label_names: []) }.suspend!(by: @owner)
+    end
+
+    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, files_enabled: "1" }
+    follow_redirect!
+
+    assert_select "[role=status]", text: /保存しました/
+    assert_select "[role=alert]", text: /有効なプロジェクトが 2 件残っています/
+    TenantContext.switch(tenant: @tenant) { assert_equal 2, Project.active.count, "プロジェクトの状態は変えない" }
+
+    # 利用しないのまま保存し直したときは、もう案内しない
+    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, files_enabled: "1" }
+    follow_redirect!
+    assert_select "[role=alert]", count: 0
+  end
+
+  test "利用しないにしたとき、有効なプロジェクトが無ければ案内しない" do
+    update_setting(projects_enabled: true)
+
+    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, files_enabled: "1" }
+    follow_redirect!
+
+    assert_select "[role=alert]", count: 0
   end
 
   test "最上位に「プロジェクト」という部署があると、プロジェクト機能を利用するにできない" do
