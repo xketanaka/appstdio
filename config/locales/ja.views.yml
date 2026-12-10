@@ -14,6 +14,7 @@ ja:
       switcher: "プロジェクトを切り替える"
       recent: "最近開いたプロジェクト"
       all: "すべてのプロジェクト"
+      settings: "設定"
 
   sessions:
     new:
@@ -52,11 +53,28 @@ ja:
       title: "プロジェクト"
       heading: "プロジェクトを選択してください"
       empty: "参加しているプロジェクトはありません。"
+      joined: "参加しているプロジェクト"
+      internal: "社内に公開されているプロジェクト"
     show:
       labels: "ラベル"
       members:
         heading: "メンバー（%{count}人）"
         leader: "プロジェクト管理者"
+    settings:
+      show:
+        title: "設定 - %{name}"
+        heading: "設定"
+    settings_fields:
+      visibility:
+        label: "公開範囲"
+        private: "メンバーだけ"
+        private_hint: "プロジェクトのメンバーだけが使えます。"
+        internal: "社内に公開"
+        internal_hint: "テナントの全員が、メンバーと同じように使えます。プロジェクトドライブも全員が編集者になります（ファイルの共有設定で変えられます）。"
+      drive:
+        label: "プロジェクトドライブ"
+        enabled: "プロジェクトドライブを使う"
+        hint: "使わないにすると、ドライブの中身はだれにも見えなくなります。もう一度使うようにすると、元のとおり見えます。"
 
   profiles:
     show:
@@ -309,6 +327,14 @@ ja:
         back_to_suspended: "« 利用停止中のプロジェクトへ戻る"
         labels: "ラベル"
         edit: "編集"
+        settings:
+          visibility: "公開範囲"
+          visibilities:
+            private: "メンバーだけ"
+            internal: "社内に公開"
+          drive: "プロジェクトドライブ"
+          drive_enabled: "使う"
+          drive_disabled: "使わない"
         members:
           heading: "メンバー（%{count}人）"
           edit: "メンバーを編集"

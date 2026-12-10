@@ -29,7 +29,8 @@ module Files
           folder: { id: folder.id, label: node_label(folder) },
           section: section,
           breadcrumbs: breadcrumbs.map { |node| { id: node.id, label: node_label(node) } },
-          via_shared: breadcrumbs.size < ancestors.size,
+          via_shared: breadcrumbs.size < ancestors.size ||
+            (folder.drive.group_drive? && !privileged_mode? && access.outside_drive?(folder.drive)),
           can_edit: permission.editable?,
           can_manage: permission.manageable?,
           entries: entries.map { |node| entry_json(node, permissions[node]) },

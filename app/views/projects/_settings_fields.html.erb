@@ -1,0 +1,28 @@
+<%# locals: (form:) %>
+<%# プロジェクトの設定（可視性・プロジェクトドライブを使うか）。プロジェクトの中の「設定」とプロジェクト管理の両方で使う %>
+<fieldset id="project-visibility" class="mb-6">
+  <legend class="mb-2 text-sm font-semibold"><%= t(".visibility.label") %></legend>
+  <div class="space-y-3">
+    <% %w[private internal].each do |value| %>
+      <label class="flex items-start gap-3 text-sm">
+        <%= form.radio_button :visibility, value, class: "mt-1" %>
+        <span>
+          <span class="block"><%= t(".visibility.#{value}") %></span>
+          <span class="block text-xs text-slate-500"><%= t(".visibility.#{value}_hint") %></span>
+        </span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>
+
+<fieldset id="project-drive" class="mb-6">
+  <legend class="mb-2 text-sm font-semibold"><%= t(".drive.label") %></legend>
+  <label class="flex items-start gap-3 text-sm">
+    <%= hidden_field_tag "project[drive_enabled]", "0", id: nil %>
+    <%= check_box_tag "project[drive_enabled]", "1", @project.drive_enabled?, class: "mt-1" %>
+    <span>
+      <span class="block"><%= t(".drive.enabled") %></span>
+      <span class="block text-xs text-slate-500"><%= t(".drive.hint") %></span>
+    </span>
+  </label>
+</fieldset>

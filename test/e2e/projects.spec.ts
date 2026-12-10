@@ -31,3 +31,17 @@ test("メニューからプロジェクトを選んで開き、帯の「プロ�
   await page.getByRole("link", { name: "プロジェクト" }).click()
   await expect(page.getByRole("heading", { name: "社内改善" })).toBeVisible()
 })
+
+test("プロジェクト管理者は、帯の「設定」から公開範囲を変える", async ({ page }) => {
+  await login(page, data.sato)
+  await page.goto("/projects")
+  await page.getByRole("link", { name: "新製品開発" }).click()
+
+  await page.getByRole("navigation", { name: "プロジェクトのメニュー" }).getByRole("link", { name: "設定" }).click()
+  await expect(page.getByRole("heading", { name: "設定" })).toBeVisible()
+  await page.getByLabel("社内に公開").check()
+  await page.getByRole("button", { name: "保存" }).click()
+
+  await expect(page.getByRole("status")).toBeVisible()
+  await expect(page.getByLabel("社内に公開")).toBeChecked()
+})

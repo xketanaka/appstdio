@@ -74,6 +74,18 @@ class ManagementProjectsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "編集の画面でも公開範囲とプロジェクトドライブを使うかを変えられ、詳細に出す" do
+    login(@admin)
+    get edit_management_project_path(@project)
+    assert_select "#project-visibility input[type=radio][value=private][checked]"
+    assert_select "#project-drive input[type=checkbox][checked]"
+
+    patch management_project_path(@project),
+      params: { project: { name: "新製品開発", label_names: "社外", visibility: "internal", drive_enabled: "0" } }
+    follow_redirect!
+    assert_equal ["公開範囲 社内に公開 プロジェクトドライブ 使わない"], css_select("#project-settings").map { it.text.squish }
+  end
+
   test "メンバーを編集すると、グループのメンバーとして保存する" do
     login(@admin)
     get edit_members_management_project_path(@project)

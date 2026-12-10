@@ -193,6 +193,16 @@ class Files::AccessTest < ActiveSupport::TestCase
 
       assert_equal [review], access(@admin, privileged: true).shared_items
     end
+
+    test "グループドライブのルートは、所属していないグループのものだけが対象になる" do
+      root = Files::Drive.group_root(@sales)
+      grant(root, @everyone, :editor)
+
+      assert_equal [root], access(@outsider).shared_items
+      assert access(@outsider).outside_drive?(root.drive)
+      assert_empty access(@sales1_member).shared_items, "下位グループのメンバーは上位にも属するので、左ペインに出る"
+      assert_not access(@sales1_member).outside_drive?(root.drive)
+    end
   end
 
   describe "#trash" do

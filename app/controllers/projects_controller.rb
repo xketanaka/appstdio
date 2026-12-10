@@ -1,10 +1,12 @@
 # 利用者のプロジェクトの画面（doc/projects.md の「プロジェクトの画面」）。開けるのは、参加している
-# 有効なプロジェクトだけ。テナントの管理者・オーナーでも、参加していなければ開けない
+# 有効なプロジェクトと、internal のもの。テナントの管理者・オーナーでも、参加していない private のものは開けない
 class ProjectsController < ApplicationController
-  before_action :projects_enabled_required
+  include ProjectContext
 
   def index
-    @projects = Project.joined_by(current_tenant_user).includes(:group).order("groups.name", "groups.id")
+    @joined = Project.joined_by(current_tenant_user).includes(:group).order("groups.name", "groups.id").to_a
+    @internal = Project.active.visibility_internal.where.not(id: @joined.map(&:id)).includes(:group)
+      .order("groups.name", "groups.id").to_a
   end
 
   def resume
@@ -13,17 +15,9 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    @project = Project.joined_by(current_tenant_user).includes(:group).find(params[:id])
-    ProjectVisit.record!(tenant_user: current_tenant_user, project: @project)
-    @recent_projects = ProjectVisit.recent_projects(current_tenant_user).to_a
+    open_project(params[:id])
     @labels = @project.labels.order(:name).pluck(:name)
     @members = @project.listed_members
     render layout: "project"
-  end
-
-  private
-
-  def projects_enabled_required
-    raise ActiveRecord::RecordNotFound unless current_tenant.setting.projects_enabled?
   end
 end

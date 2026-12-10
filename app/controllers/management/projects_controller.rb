@@ -45,7 +45,7 @@ module Management
       @project = Project.build(tenant: current_tenant)
       @label_names = label_names_param
 
-      if @project.save_with(name: params.dig(:project, :name).to_s, label_names: @label_names)
+      if @project.save_with(name: params.dig(:project, :name).to_s, label_names: @label_names, **settings_param)
         # 作ったら続けて人を入れる（グループと同じ）
         redirect_to edit_members_management_project_path(@project), notice: t(".done")
       else
@@ -60,7 +60,7 @@ module Management
     def update
       @label_names = label_names_param
 
-      if @project.save_with(name: params.dig(:project, :name).to_s, label_names: @label_names)
+      if @project.save_with(name: params.dig(:project, :name).to_s, label_names: @label_names, **settings_param)
         redirect_to management_project_path(@project), notice: t("messages.saved")
       else
         render :edit, status: :unprocessable_entity
@@ -130,6 +130,15 @@ module Management
 
     def reject_suspended
       raise ActiveRecord::RecordNotFound if @project.suspended?
+    end
+
+    # 送られてこなかった設定は変えない
+    def settings_param
+      project = params.fetch(:project, {})
+      {
+        visibility: (project[:visibility].to_s if project.key?(:visibility)),
+        drive_enabled: (ActiveModel::Type::Boolean.new.cast(project[:drive_enabled]) if project.key?(:drive_enabled)),
+      }.compact
     end
 
     def label_names_param

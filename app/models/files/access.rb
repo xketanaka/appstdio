@@ -54,15 +54,23 @@ module Files
     end
 
     # 「共有されたアイテム」の画面に並べるノード。
-    # 特権で判定すると親が常に見えるため、付与された権限だけで判定する
+    # 特権で判定すると親が常に見えるため、付与された権限だけで判定する。
+    # ドライブのルートは、所属していないグループのドライブのもの（internal のプロジェクトドライブなど）だけ並べる。
+    # 所属するグループのドライブは左ペインに出るので、ここには出さない
     def shared_items
       granted = Permission.where.not(role: "none")
         .where("tenant_user_id = :tenant_user_id OR group_id IN (:group_ids)", subjects)
-      candidates = Node.kept.where(id: granted.select(:node_id)).where.not(parent_id: nil)
-        .where.not(drive_id: Drive.unavailable.select(:id)).includes(:parent).to_a
+      shared = Node.kept.where(id: granted.select(:node_id)).where.not(drive_id: Drive.unavailable.select(:id))
+      candidates = shared.where.not(parent_id: nil).includes(:parent).to_a
       parents = Access.new(@tenant_user, privileged: false).effective_permissions(candidates.map(&:parent))
+      roots = shared.where(parent_id: nil, drive_id: outside_group_drives.select(:id)).includes(drive: :group).to_a
 
-      candidates.reject { |node| parents[node.parent].readable? }
+      roots + candidates.reject { |node| parents[node.parent].readable? }
+    end
+
+    # 所属していないグループのドライブか。左ペインに出ないので、開いたときは「共有されたアイテム」から来たものとして示す
+    def outside_drive?(drive)
+      outside_group_drives.exists?(drive.id)
     end
 
     # ゴミ箱の画面に並べるノード（削除操作の起点のうち、親フォルダの編集者であるもの）
@@ -79,6 +87,10 @@ module Files
     end
 
     private
+
+    def outside_group_drives
+      Drive.group_drive.where.not(group_id: belonging_group_ids)
+    end
 
     def subjects
       @subjects ||= begin

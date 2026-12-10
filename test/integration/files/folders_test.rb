@@ -227,5 +227,26 @@ class FilesFoldersTest < FilesIntegrationTest
       assert_empty json["breadcrumbs"], "閲覧できない人事・ルートは出さない"
       assert_equal "shared_drive", json["section"]
     end
+
+    test "internal のプロジェクトのドライブは、参加していない人にはプロジェクト名のフォルダとして並べる" do
+      root = TenantContext.switch(tenant: @tenant) do
+        @tenant.setting.update!(projects_enabled: true)
+        project = Project.build(tenant: @tenant).tap { it.save_with(name: "社内改善", label_names: []) }
+        project.update_settings(visibility: "internal", drive_enabled: true)
+        Files::Drive.find_by!(group: project.group).root
+      end
+      login(@member_user)
+
+      get files_api_shared_path
+      assert_equal [{ "id" => root.id, "name" => "社内改善", "editable" => true }],
+        json["entries"].map { it.slice("id", "name", "editable") }
+
+      get files_api_tree_path
+      assert_equal [], json["project_drives"], "参加していないので左ペインには出さない"
+
+      get files_api_folder_path(root)
+      assert json["via_shared"], "左ペインに無いので、共有されたアイテムから来たものとして示す"
+      assert json["can_edit"]
+    end
   end
 end

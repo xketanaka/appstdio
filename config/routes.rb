@@ -64,6 +64,7 @@ Rails.application.routes.draw do
 
     resources :projects, only: [:index, :show] do
       get :resume, on: :collection
+      resource :settings, only: [:show, :update], module: :projects
     end
 
     namespace :files do
