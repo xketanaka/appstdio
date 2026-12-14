@@ -6,7 +6,7 @@ module Projects
 
     before_action do
       open_project(params[:project_id])
-      raise ActiveRecord::RecordNotFound unless @manageable
+      raise ActiveRecord::RecordNotFound unless project_manageable?
     end
     layout "project"
 

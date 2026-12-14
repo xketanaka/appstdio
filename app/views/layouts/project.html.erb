@@ -1,4 +1,4 @@
-<%# プロジェクトの中の画面。左端の帯と本文のパネル。@project と @recent_projects はコントローラが用意する %>
+<%# プロジェクトの中の画面。左端の帯と本文のパネル。@project は ProjectContext#open_project が用意する %>
 <% content_for :header_context do %>
   <span aria-hidden="true" class="shrink-0 opacity-60">›</span>
   <%= link_to @project.name, project_path(@project), id: "header-project", class: "truncate text-lg font-medium hover:underline" %>
@@ -25,7 +25,7 @@
         <div id="project-switcher" class="absolute top-0 left-full z-10 ml-1 w-72 rounded-2xl bg-white py-2 text-sm text-slate-800 shadow-lg ring-1 ring-slate-900/10">
           <div class="px-4 pt-1 pb-1 text-xs text-slate-500"><%= t(".recent") %></div>
           <ul>
-            <% @recent_projects.each do |project| %>
+            <% recent_projects.each do |project| %>
               <li>
                 <%= link_to project.name, project_path(project),
                       "aria-current": (project == @project ? "page" : nil),
@@ -39,7 +39,7 @@
         </div>
       </details>
 
-      <% if @manageable %>
+      <% if project_manageable? %>
         <div class="h-px w-8 bg-slate-200" aria-hidden="true"></div>
         <% settings_current = current_page?(project_settings_path(@project)) %>
         <%= link_to project_settings_path(@project), id: "rail-settings", "aria-current": (settings_current ? "page" : nil),
