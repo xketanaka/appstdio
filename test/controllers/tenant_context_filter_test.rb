@@ -77,6 +77,15 @@ class TenantContextFilterTest < ActionController::TestCase
     assert_nil @controller.current_tenant_user
   end
 
+  test "テナントが停止中なら切り替えられない" do
+    @tenant.update!(status: :suspended)
+
+    get :new, session: { user_token: @user.generate_token_for(:session), current_tenant_id: @tenant.id }
+
+    assert_equal @user, @controller.current_user
+    assert_nil @controller.current_tenant_user
+  end
+
   test "テナント選択済みのリクエストでは、アカウントと所属行を1回ずつ引く" do
     token = @user.generate_token_for(:session)
     sql = capture_sql do
