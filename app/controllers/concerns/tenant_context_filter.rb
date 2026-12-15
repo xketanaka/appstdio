@@ -17,9 +17,11 @@ module TenantContextFilter
       @current_user = User.find_by_token_for(:session, session[:user_token]) if session[:user_token]
       user_id = @current_user&.id
       # tenant_users の RLS は今のテナントの行しか見せないので、セッションのテナントを先に設定してから
-      # 自分の所属行を探す。所属していなければ（有効でなければ）見つからないので、テナントの設定を外す
+      # 自分の所属行を探す。所属していなければ（所属かテナントが有効でなければ）見つからないので、テナントの設定を外す
       TenantContext.apply(tenant: tenant_id, user: user_id)
-      @current_tenant_user = TenantUser.active.find_by(user_id:) if user_id.present? && tenant_id.present?
+      if user_id.present? && tenant_id.present?
+        @current_tenant_user = TenantUser.active.joins(:tenant).merge(Tenant.active).find_by(user_id:)
+      end
       TenantContext.apply(user: user_id) unless @current_tenant_user
 
       yield

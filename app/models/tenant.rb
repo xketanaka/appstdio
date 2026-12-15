@@ -3,6 +3,7 @@ class Tenant < ApplicationRecord
   has_many :users, through: :tenant_users
   has_one :setting, class_name: "TenantSetting", dependent: :destroy
   has_one :files_setting, class_name: "Files::Setting", dependent: :destroy
+  belongs_to :suspended_by, class_name: "Operator", optional: true
 
   enum :status, { active: "active", suspended: "suspended" }, validate: true
 
@@ -20,5 +21,14 @@ class Tenant < ApplicationRecord
       end
       tenant
     end
+  end
+
+  # 運営者画面からだけ呼ぶ。tenants には RLS が無いので、利用者側から書き換えないこと
+  def suspend!(by:)
+    update!(status: :suspended, suspended_at: Time.current, suspended_by: by)
+  end
+
+  def resume!
+    update!(status: :active, suspended_at: nil, suspended_by: nil)
   end
 end

@@ -171,6 +171,16 @@ class InvitationsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "停止中のテナントの招待は使えない" do
+    path = invite("new@example.com")
+
+    @tenant.update!(status: :suspended)
+    get path
+    assert_response :not_found
+    patch path, params: { password: "newpassword1", password_confirmation: "newpassword1" }
+    assert_response :not_found
+  end
+
   test "改ざんした URL は使えない" do
     path = invite("new@example.com")
 

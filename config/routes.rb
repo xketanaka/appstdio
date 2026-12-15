@@ -36,7 +36,13 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :tenants, only: [:index]
+      resources :tenants, only: [:index, :show] do
+        member do
+          get  :confirm_suspend
+          post :suspend
+          post :resume
+        end
+      end
       root "tenants#index"
     end
 

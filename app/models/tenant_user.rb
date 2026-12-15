@@ -73,10 +73,10 @@ class TenantUser < ApplicationRecord
   end
 
   # まだ使える招待の URL。招待されたテナントに切り替えた中で呼ぶ。招待中で、最後に送った招待の URL のものだけ
-  # （再送すると前の URL は使えない）。期限は、パスワードを決める URL（一度もログインしていない人）にだけ効かせる。
-  # 他の人は組織の選択から参加するので、URL はログインへの案内にしか使わない
+  # （再送すると前の URL は使えない）。停止中のテナントの招待は使えない。期限は、パスワードを決める URL
+  # （一度もログインしていない人）にだけ効かせる。他の人は組織の選択から参加するので、URL はログインへの案内にしか使わない
   def self.find_acceptable_invitation(id, sent_at)
-    tenant_user = invited.includes(:user, :tenant).find_by(id:)
+    tenant_user = invited.joins(:tenant).merge(Tenant.active).includes(:user, :tenant).find_by(id:)
     return unless tenant_user&.invitation_sent_at&.iso8601(6) == sent_at
 
     tenant_user if !tenant_user.user.never_signed_in? || tenant_user.invitation_expires_at.future?
