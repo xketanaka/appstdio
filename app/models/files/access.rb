@@ -68,9 +68,10 @@ module Files
       roots + candidates.reject { |node| parents[node.parent].readable? }
     end
 
-    # 所属していないグループのドライブか。左ペインに出ないので、開いたときは「共有されたアイテム」から来たものとして示す
-    def outside_drive?(drive)
-      outside_group_drives.exists?(drive.id)
+    # 左ペインに出ないグループドライブか（所属していないグループのもの。特権モードではすべて出る）。
+    # 開いたときは「共有されたアイテム」から来たものとして示す
+    def outside_group_drive?(drive)
+      drive.group_drive? && !@privileged && outside_group_drives.exists?(drive.id)
     end
 
     # ゴミ箱の画面に並べるノード（削除操作の起点のうち、親フォルダの編集者であるもの）

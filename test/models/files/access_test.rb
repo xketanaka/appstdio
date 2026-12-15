@@ -199,9 +199,17 @@ class Files::AccessTest < ActiveSupport::TestCase
       grant(root, @everyone, :editor)
 
       assert_equal [root], access(@outsider).shared_items
-      assert access(@outsider).outside_drive?(root.drive)
+      assert access(@outsider).outside_group_drive?(root.drive)
       assert_empty access(@sales1_member).shared_items, "下位グループのメンバーは上位にも属するので、左ペインに出る"
-      assert_not access(@sales1_member).outside_drive?(root.drive)
+      assert_not access(@sales1_member).outside_group_drive?(root.drive)
+    end
+
+    test "特権モードでは、所属していないグループのドライブも左ペインに出る" do
+      drive = Files::Drive.group_root(@sales).drive
+
+      assert access(@admin).outside_group_drive?(drive)
+      assert_not access(@admin, privileged: true).outside_group_drive?(drive)
+      assert_not access(@outsider).outside_group_drive?(@drive)
     end
   end
 
