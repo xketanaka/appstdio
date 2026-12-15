@@ -28,6 +28,15 @@ const { data, status } = useLoad(
 
 const rows = computed(() => data.value?.entries.map(entryRow) ?? [])
 const router = useRouter()
+
+// パンくずの先頭に置く区分。左ペインに無い場所は「共有されたアイテム」から、グループドライブ・
+// プロジェクトドライブの中はその区分から始める（ドライブのルートは区分の下の1行なので）
+const startSection = computed(() => {
+  if (!data.value) return null
+  if (data.value.via_shared) return "shared_with_me"
+  const section = data.value.section
+  return section === "group_drives" || section === "project_drives" ? section : null
+})
 const { selected, select, clear } = useSelection(() => rows.value.map((row) => row.id))
 
 watch(() => props.source, clear)
@@ -110,16 +119,16 @@ const { over: overFolder, handlers: folderTarget } = useDropTargets()
     <div class="flex shrink-0 items-center justify-between gap-4 px-6 pt-5 pb-3">
       <div class="min-w-0">
         <nav
-          v-if="data.breadcrumbs.length > 0 || data.via_shared"
+          v-if="data.breadcrumbs.length > 0 || startSection"
           :aria-label="t('folder.breadcrumbs')"
           class="mb-0.5 truncate text-sm text-slate-500"
         >
-          <template v-if="data.via_shared">
+          <template v-if="startSection">
             <RouterLink
-              :to="{ name: 'shared_with_me' }"
+              :to="{ name: startSection }"
               class="hover:underline"
             >
-              {{ t("sections.shared_with_me") }}
+              {{ t(`sections.${startSection}`) }}
             </RouterLink>
             <span aria-hidden="true"> / </span>
           </template>

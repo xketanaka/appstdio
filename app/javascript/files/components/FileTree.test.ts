@@ -115,6 +115,16 @@ test("グループドライブは区分の下にドライブを並べ、ドラ�
   expect(wrapper.find("summary[aria-label='グループドライブの操作']").exists()).toBe(false)
 })
 
+test("グループドライブの区分を押すと、ドライブの一覧を開き、区分を選択中にする", async () => {
+  const wrapper = await render()
+  expect(wrapper.find("a[href='/group_drives']").text()).toBe("グループドライブ")
+
+  showSection("group_drives", "グループドライブ")
+  await nextTick()
+
+  expect(wrapper.find("[aria-current=page]").text()).toBe("グループドライブ")
+})
+
 test("設定できる人には、ドライブが無くても区分を出し、「⋮」から設定を開ける", async () => {
   state.tree!.group_drives = []
   state.tree!.can_manage_group_drives = true

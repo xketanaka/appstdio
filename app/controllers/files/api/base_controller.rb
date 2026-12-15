@@ -3,6 +3,9 @@ module Files
     class BaseController < Files::BaseController
       class Forbidden < StandardError; end
 
+      # 左ペインの区分（グループドライブ・プロジェクトドライブ）と、そこに並べるグループの種類
+      GROUP_DRIVE_SECTIONS = { "group_drives" => "department", "project_drives" => "project" }.freeze
+
       rescue_from(ActiveRecord::RecordNotFound) { head :not_found }
       rescue_from(Forbidden) { head :forbidden }
 
@@ -24,6 +27,19 @@ module Files
 
       def access
         @access ||= Access.new(current_tenant_user, privileged: privileged_mode?)
+      end
+
+      # 左ペインの「グループドライブ」「プロジェクトドライブ」に並べるドライブのルート。所属するグループ（下位の
+      # グループのメンバーは上位にも属する）のもので、特権モードではすべてのグループ。部署は使うにしたものだけ。
+      # プロジェクトのドライブは、プロジェクト機能を利用していれば、初めて出すときに作る
+      def listed_group_roots
+        kinds = current_tenant.setting.projects_enabled? ? %w[department project] : %w[department]
+        groups = Group.active.where(kind: kinds)
+        groups = groups.where(id: access.belonging_group_ids) unless privileged_mode?
+        groups.project.where.not(id: Drive.where.not(group_id: nil).select(:group_id)).find_each { Drive.group_root(it) }
+        Node.where(parent_id: nil)
+          .joins(:drive).merge(Drive.group_drive.where(disabled_at: nil, group_id: groups.select(:id)))
+          .includes(drive: :group).to_a
       end
 
       # 1ファイルの大きさの上限と、容量の残りを確かめる。アップロード（新しいファイル・新しい版）の1段目で使う

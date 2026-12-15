@@ -1,6 +1,8 @@
 // サーバ（app/controllers/files/api）が返す JSON の形。Ruby 側を変えたら合わせること
 
-export type SectionKey = "shared_drive" | "shared_with_me" | "my_drive" | "group_drives" | "project_drives" | "trash"
+export type DriveSectionKey = "group_drives" | "project_drives"
+
+export type SectionKey = "shared_drive" | "shared_with_me" | "my_drive" | DriveSectionKey | "trash"
 
 export type TreeFolder = { id: number, name: string, readable: boolean, has_children: boolean }
 
@@ -199,6 +201,8 @@ export const api = {
   shareCandidates: (query: string) =>
     request<{ candidates: ShareCandidate[] }>("GET", `/files/api/share_candidates?q=${encodeURIComponent(query)}`),
   sharedItems: () => request<{ entries: Entry[] }>("GET", "/files/api/shared"),
+  // 区分に並べるドライブのルート。名前はグループの名前
+  driveSection: (section: DriveSectionKey) => request<{ entries: Entry[] }>("GET", `/files/api/drives/${section}`),
   trash: () => request<{ entries: TrashEntry[] }>("GET", "/files/api/trash"),
   search: (query: { q: string, in?: string, all?: string }) =>
     request<SearchResult>("GET", `/files/api/search?${new URLSearchParams(query)}`),

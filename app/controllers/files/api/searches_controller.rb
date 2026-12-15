@@ -64,6 +64,9 @@ module Files
             in: key, label: t("files.sections.shared_with_me"),
             scope: Node.kept.where("(files_nodes.ancestor_ids || files_nodes.id) && ARRAY[?]::bigint[]", ids),
           }
+        when *GROUP_DRIVE_SECTIONS.keys
+          drive_ids = listed_group_roots.select { it.drive.group.kind == GROUP_DRIVE_SECTIONS[key] }.map(&:drive_id)
+          { in: key, label: t("files.sections.#{key}"), scope: Node.kept.where(drive_id: drive_ids) }
         when "trash"
           { in: key, label: t("files.sections.trash"), scope: Node.none }
         when /\A\d+\z/
