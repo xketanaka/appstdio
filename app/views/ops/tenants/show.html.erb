@@ -1,0 +1,42 @@
+<% content_for :title do %><%= t(".title", name: @tenant.name) %><% end -%>
+<div class="shrink-0 px-4 pt-5 pb-3 sm:px-6">
+  <h1 class="truncate text-title"><%= t(".heading") %></h1>
+</div>
+
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="w-full max-w-2xl px-4 py-4 sm:px-6">
+    <%= link_to t(".back"), ops_tenants_path, class: "mb-3 inline-block text-sm text-primary-700 hover:underline" %>
+    <div id="tenant-header" class="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <p class="text-lg break-all"><%= @tenant.name %></p>
+      <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"><%= t("enums.tenant.status.#{@tenant.status}") %></span>
+    </div>
+
+    <% if @tenant.suspended? %>
+      <section id="suspension" class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p>
+          <%= t(".suspension.status", time: time_to_s(@tenant.suspended_at)) %>
+          <% if @tenant.suspended_by %><%= t(".suspension.by", name: @tenant.suspended_by.display_name) %><% end %>
+        </p>
+        <%= button_to t(".suspension.resume"), resume_ops_tenant_path(@tenant), id: "resume-tenant",
+              class: "btn btn-primary btn-sm shrink-0" %>
+      </section>
+    <% end %>
+
+    <dl id="tenant-detail" class="mb-6 text-sm">
+      <div class="flex gap-4 border-b border-slate-200 py-2.5">
+        <dt class="w-32 shrink-0 text-slate-500"><%= t(".members_count") %></dt>
+        <dd><%= @tenant.members_count %></dd>
+      </div>
+      <div class="flex gap-4 border-b border-slate-200 py-2.5">
+        <dt class="w-32 shrink-0 text-slate-500"><%= Tenant.human_attribute_name(:created_at) %></dt>
+        <dd><%= time_to_s(@tenant.created_at) %></dd>
+      </div>
+    </dl>
+
+    <% if @tenant.active? %>
+      <div class="flex justify-end border-t border-slate-200 pt-4">
+        <%= link_to t(".suspend"), confirm_suspend_ops_tenant_path(@tenant), id: "suspend-tenant", class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

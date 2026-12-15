@@ -20,7 +20,9 @@
         <tbody>
           <% @tenants.each do |tenant| %>
             <tr class="border-b border-slate-100 hover:bg-canvas">
-              <td class="px-3 py-2.5"><span class="block truncate"><%= tenant.name %></span></td>
+              <td class="px-3 py-2.5">
+                <%= link_to tenant.name, ops_tenant_path(tenant), class: "block truncate text-primary-700 hover:underline" %>
+              </td>
               <td class="px-3 py-2.5"><%= t("enums.tenant.status.#{tenant.status}") %></td>
               <td class="px-3 py-2.5 text-right"><%= tenant.members_count %></td>
               <td class="hidden px-3 py-2.5 sm:table-cell"><%= time_to_s(tenant.created_at) %></td>
