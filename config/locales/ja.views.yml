@@ -66,9 +66,11 @@ ja:
       show:
         title: "設定 - %{name}"
         heading: "設定"
+        issues:
+          heading: "課題管理設定"
         statuses:
           heading: "ステータス"
-          hint: "課題に使うステータスと、その並び順です。初期ステータスは、課題を作ったときのステータスです。"
+          hint: "このプロジェクトの課題管理で利用する課題のステータスです。"
           new: "新しいステータスを作る"
           initial: "初期ステータス"
           actions: "%{name} の操作"
@@ -80,10 +82,10 @@ ja:
           add: "足す"
         priorities:
           heading: "優先度"
-          hint: "課題に使う優先度と、その並び順です。既定のものが、課題を作ったときに選ばれています。足せるのは、テナントの管理者が用意した優先度です。"
-          default: "既定"
+          hint: "このプロジェクトの課題管理で利用する課題の優先度です。"
+          default: "デフォルト"
           actions: "%{name} の操作"
-          make_default: "既定にする"
+          make_default: "デフォルトにする"
           remove: "一覧から外す"
           add_label: "優先度を足す"
           add: "足す"
@@ -92,7 +94,7 @@ ja:
         initial: "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。"
     project_priorities:
       destroy:
-        default: "既定の優先度は外せません。別の優先度を既定にしてから外してください。"
+        default: "デフォルトの優先度は外せません。別の優先度をデフォルトにしてから外してください。"
     issue_statuses:
       form:
         hints:
@@ -593,14 +595,14 @@ ja:
         usage: "%{count}プロジェクトで使用"
         statuses:
           heading: "ステータス"
-          hint: "全プロジェクトで共通のステータスです。各プロジェクトは、ここから使うものを選びます。"
+          hint: "全プロジェクトで共通のステータスです。"
           new: "ステータスを追加"
         priorities:
           heading: "優先度"
-          hint: "全プロジェクトで共通の優先度です。各プロジェクトは、ここから使うものを選びます。既定のものは、新しいプロジェクトでも既定になります。"
+          hint: "全プロジェクトで共通の優先度です。"
           new: "優先度を追加"
-          default: "既定"
-          make_default: "既定にする"
+          default: "デフォルト"
+          make_default: "デフォルトにする"
     issue_statuses:
       form:
         hints:

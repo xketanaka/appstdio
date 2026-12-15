@@ -44,7 +44,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       cells = css_select("#issue-statuses tr").first.css("td").first(2).map { it.text.squish }
       assert_equal ["未着手 分類：未着手 新しいプロジェクトで使う", "2プロジェクトで使用"], cells
       cells = css_select("#issue-priorities tr")[1].css("td").first(2).map { it.text.squish }
-      assert_equal ["通常 新しいプロジェクトで使う 既定", "2プロジェクトで使用"], cells
+      assert_equal ["通常 新しいプロジェクトで使う デフォルト", "2プロジェクトで使用"], cells
     end
 
     test "ステータスを足し、カテゴリも直せる。使われていないものだけ消せる" do
@@ -194,13 +194,14 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       login(@sato)
       get project_settings_path(@project)
       assert_select "#project-priorities tr", count: 3
-      assert_select "#project-priorities tr", text: /通常\s+既定/
+      assert_select "#issue-settings", text: "課題管理設定"
+      assert_select "#project-priorities tr", text: /通常\s+デフォルト/
 
       patch move_project_project_priority_path(@project, project_priority("低")), params: { direction: "up" }
       assert_equal %w[高 低 通常], project_priority_names
 
       delete project_project_priority_path(@project, project_priority("通常"))
-      assert_equal "既定の優先度は外せません。別の優先度を既定にしてから外してください。", flash[:alert]
+      assert_equal "デフォルトの優先度は外せません。別の優先度をデフォルトにしてから外してください。", flash[:alert]
       patch make_default_project_project_priority_path(@project, project_priority("高"))
       assert project_priority("高").selected_by_default?
       delete project_project_priority_path(@project, project_priority("通常"))

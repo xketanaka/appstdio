@@ -13,9 +13,11 @@
       </div>
     <% end %>
 
-    <section id="project-statuses" class="mt-12">
+    <h2 id="issue-settings" class="mt-12 text-lg font-medium"><%= t(".issues.heading") %></h2>
+
+    <section id="project-statuses" class="mt-4">
       <div class="mb-1 flex items-center justify-between gap-4">
-        <h2 class="text-sm font-semibold"><%= t(".statuses.heading") %></h2>
+        <h3 class="text-sm font-semibold"><%= t(".statuses.heading") %></h3>
         <%= link_to t(".statuses.new"), new_project_issue_status_path(@project), id: "new-project-status",
               class: "btn btn-secondary btn-sm" %>
       </div>
@@ -74,8 +76,8 @@
       <% end %>
     </section>
 
-    <section id="project-priorities" class="mt-12">
-      <h2 class="mb-1 text-sm font-semibold"><%= t(".priorities.heading") %></h2>
+    <section id="project-priorities" class="mt-10">
+      <h3 class="mb-1 text-sm font-semibold"><%= t(".priorities.heading") %></h3>
       <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
 
       <table class="w-full text-sm">
