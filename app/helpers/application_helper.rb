@@ -48,6 +48,6 @@ module ApplicationHelper
   # ステータスのカテゴリのバッジ。既定のステータスとカテゴリは同じ名前（未着手・完了）があるので、分類であることを添える
   def issue_status_category(status)
     category = t("enums.issue_status.category.#{status.category}")
-    tag.span(t("issue_statuses.category_badge", category:), class: "rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700")
+    tag.span(t("labels.issue_status_category", category:), class: "rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700")
   end
 end

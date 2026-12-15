@@ -8,6 +8,8 @@ ja:
     move_up: "上へ"
     move_down: "下へ"
     switch_tenant: "テナントを切り替える"
+  labels:
+    issue_status_category: "分類：%{category}"
   messages:
     logged_in: "ログインしました。"
     logged_out: "ログアウトしました。"

@@ -1,0 +1,18 @@
+ja:
+  # システムが作るグループの名前（Tenant.setup! / Group.project_root）
+  groups:
+    everyone: "全員"
+    project_root: "プロジェクト"
+
+  # テナントを作るときに入れる既定の選択肢（IssueStatus.setup! / IssuePriority.setup!）
+  issue_statuses:
+    defaults:
+      not_started: "未着手"
+      in_progress: "対応中"
+      resolved: "対応済み"
+      closed: "完了"
+  issue_priorities:
+    defaults:
+      high: "高"
+      normal: "通常"
+      low: "低"

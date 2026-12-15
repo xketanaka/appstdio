@@ -127,25 +127,6 @@ ja:
         created_at: "作成日時"
         updated_at: "更新日時"
 
-  groups:
-    everyone: "全員"
-    project_root: "プロジェクト"
-
-  issue_statuses:
-    # 一覧でステータスの名前に添えるカテゴリのバッジ（ApplicationHelper#issue_status_category）
-    category_badge: "分類：%{category}"
-    # テナントを作るときに入れる既定の選択肢（IssueStatus.setup! / IssuePriority.setup!）
-    defaults:
-      not_started: "未着手"
-      in_progress: "対応中"
-      resolved: "対応済み"
-      closed: "完了"
-  issue_priorities:
-    defaults:
-      high: "高"
-      normal: "通常"
-      low: "低"
-
   enums:
     issue_status:
       category:
