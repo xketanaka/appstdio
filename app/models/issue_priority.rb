@@ -1,4 +1,5 @@
-# 課題の優先度。テナント全体で共通（doc/issues.md の付録）。既定の1つを課題を作ったときに選んでおく
+# 課題の優先度のプール（doc/issues.md の「優先度」）。テナントで1つ持ち、
+# プロジェクトはここから選んで使う（ProjectPriority）。既定の1つは、新しいプロジェクトでの既定
 class IssuePriority < ApplicationRecord
   include Positioned
 
@@ -7,12 +8,14 @@ class IssuePriority < ApplicationRecord
   DEFAULT_KEY = "normal".freeze
 
   belongs_to :tenant
+  has_many :project_priorities, dependent: :restrict_with_error
 
   validates :name, presence: true, length: { maximum: 50 }, uniqueness: { scope: :tenant_id }
 
   def self.setup!(tenant)
     DEFAULTS.each.with_index(1) do |key, position|
-      create!(tenant:, name: I18n.t("issue_priorities.defaults.#{key}"), position:, selected_by_default: key == DEFAULT_KEY)
+      create!(tenant:, name: I18n.t("issue_priorities.defaults.#{key}"), position:, used_by_new_projects: true,
+        selected_by_default: key == DEFAULT_KEY)
     end
   end
 

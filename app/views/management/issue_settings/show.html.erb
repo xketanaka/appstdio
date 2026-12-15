@@ -18,7 +18,7 @@
                   <span><%= status.name %></span>
                   <%= issue_status_category(status) %>
                   <% if status.used_by_new_projects? %>
-                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".statuses.used_by_new_projects") %></span>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".used_by_new_projects") %></span>
                   <% end %>
                 </span>
                 <% if status.description.present? %>
@@ -26,7 +26,7 @@
                 <% end %>
               </td>
               <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap text-slate-600">
-                <%= t(".statuses.usage", count: @usage.fetch(status.id, 0)) %>
+                <%= t(".usage", count: @status_usage.fetch(status.id, 0)) %>
               </td>
               <td class="w-10 py-2.5">
                 <%= row_menu(t(".actions", name: status.name)) do %>
@@ -54,10 +54,16 @@
               <td class="py-2.5 pr-3">
                 <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span><%= priority.name %></span>
+                  <% if priority.used_by_new_projects? %>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".used_by_new_projects") %></span>
+                  <% end %>
                   <% if priority.selected_by_default? %>
                     <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".priorities.default") %></span>
                   <% end %>
                 </span>
+              </td>
+              <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap text-slate-600">
+                <%= t(".usage", count: @priority_usage.fetch(priority.id, 0)) %>
               </td>
               <td class="w-10 py-2.5">
                 <%= row_menu(t(".actions", name: priority.name)) do %>

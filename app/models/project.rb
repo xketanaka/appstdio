@@ -5,6 +5,7 @@ class Project < ApplicationRecord
   belongs_to :group
   has_many :visits, class_name: "ProjectVisit"
   has_many :project_statuses, -> { ordered }, inverse_of: :project
+  has_many :project_priorities, -> { ordered }, inverse_of: :project
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -38,7 +39,8 @@ class Project < ApplicationRecord
   # 名前とラベルをグループに保存する。作るときはプロジェクトの行も作る。保存できなければ false で、
   # グループの誤りをプロジェクトの誤りとして持たせる（名前の訳を「プロジェクト名」にするため）。
   # 設定（可視性・プロジェクトドライブを使うか）は、渡したときだけ変える
-  # 作るときは、ステータスの一覧に「新しいプロジェクトで使う」ステータスを入れる（テンプレートができるまでのつなぎ）
+  # 作るときは、ステータスと優先度の一覧に「新しいプロジェクトで使う」ものを入れる（テンプレートができるまでのつなぎ）。
+  # 既定の優先度は、プールの既定。それが一覧に入らなければ最初のもの
   def save_with(name:, label_names:, visibility: self.visibility, drive_enabled: drive_enabled?)
     group.name = name
     self.visibility = visibility
@@ -49,7 +51,12 @@ class Project < ApplicationRecord
         raise ActiveRecord::Rollback
       end
       save!
-      IssueStatus.where(used_by_new_projects: true).ordered.each { add_status!(it) } if creating
+      if creating
+        IssueStatus.where(used_by_new_projects: true).ordered.each { add_status!(it) }
+        priorities = IssuePriority.where(used_by_new_projects: true).ordered.to_a
+        default = priorities.find(&:selected_by_default?) || priorities.first
+        priorities.each { add_priority!(it, default: it == default) }
+      end
       sync_drive!(drive_enabled:)
       true
     end
@@ -97,6 +104,27 @@ class Project < ApplicationRecord
       project_status.destroy!
       issue_status.destroy!
     end
+    true
+  end
+
+  # 優先度の一覧の最後に足す。既定がまだ無ければ、足したものを既定にする
+  def add_priority!(issue_priority, default: !project_priorities.exists?(selected_by_default: true))
+    project_priorities.new(tenant:, issue_priority:, selected_by_default: default).place_last.save!
+  end
+
+  # 既定の優先度を替える。既定はプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す
+  def make_default_priority!(project_priority)
+    transaction do
+      project_priorities.where(selected_by_default: true).where.not(id: project_priority.id).update_all(selected_by_default: false)
+      project_priority.update!(selected_by_default: true)
+    end
+  end
+
+  # 優先度の一覧から外す。既定のものは外せない（別のものを既定にしてから外す）。外せなければ false
+  def remove_priority(project_priority)
+    return false if project_priority.selected_by_default?
+
+    project_priority.destroy!
     true
   end
 

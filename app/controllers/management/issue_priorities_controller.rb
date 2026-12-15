@@ -29,12 +29,16 @@ module Management
       end
     end
 
-    # 既定のものは消せない（課題を作るときに選んでおくものが無くなる）。別のものを既定にしてから消す
+    # 既定のもの（新しいプロジェクトでの既定）は消せない。別のものを既定にしてから消す。
+    # どのプロジェクトも使っていないものだけ消せる。課題ができたら、移り先を選ばせる（doc/issues.md）
     def destroy
       raise ActiveRecord::RecordNotFound if @priority.selected_by_default?
 
-      @priority.destroy!
-      redirect_to management_issue_settings_path, notice: t("messages.deleted")
+      if @priority.destroy
+        redirect_to management_issue_settings_path, notice: t("messages.deleted")
+      else
+        redirect_to edit_management_issue_priority_path(@priority), alert: t(".in_use")
+      end
     end
 
     def move
@@ -54,7 +58,7 @@ module Management
     end
 
     def priority_params
-      params.expect(issue_priority: [:name])
+      params.expect(issue_priority: [:name, :used_by_new_projects])
     end
   end
 end

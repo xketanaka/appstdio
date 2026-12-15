@@ -176,4 +176,41 @@ class ProjectTest < ActiveSupport::TestCase
       assert_equal 4, other.project_statuses.count
     end
   end
+
+  describe "優先度の一覧" do
+    test "作ると、「新しいプロジェクトで使う」優先度をプールの順に入れ、プールの既定を既定にする" do
+      IssuePriority.find_by!(name: "低").update!(used_by_new_projects: false)
+      project = create_project("新製品開発")
+
+      assert_equal %w[高 通常], project.project_priorities.map(&:name)
+      assert_equal ["通常"], project.project_priorities.select(&:selected_by_default?).map(&:name)
+    end
+
+    test "プールの既定が「新しいプロジェクトで使う」でなければ、最初のものを既定にする" do
+      IssuePriority.find_by!(name: "通常").update!(used_by_new_projects: false)
+      project = create_project("新製品開発")
+
+      assert_equal %w[高 低], project.project_priorities.map(&:name)
+      assert_equal ["高"], project.project_priorities.select(&:selected_by_default?).map(&:name)
+    end
+
+    test "既定を替える。既定のものは外せない" do
+      project = create_project("新製品開発")
+      high, normal = project.project_priorities.first(2)
+
+      assert_not project.remove_priority(normal)
+      project.make_default_priority!(high)
+      assert_equal [high], project.project_priorities.reload.select(&:selected_by_default?)
+      assert project.remove_priority(normal.reload)
+      assert_equal %w[高 低], project.project_priorities.reload.map(&:name)
+    end
+
+    test "プロジェクトが使っている優先度は、プールから消せない" do
+      create_project("新製品開発")
+      low = IssuePriority.find_by!(name: "低")
+
+      assert_not low.destroy
+      assert IssuePriority.exists?(low.id)
+    end
+  end
 end

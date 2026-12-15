@@ -2,9 +2,19 @@
 <%= render "partial/errors", object: @priority %>
 
 <%= form_with model: @priority, url:, method:, id: "issue-priority-form" do |f| %>
-  <div class="mb-8">
+  <div class="mb-5">
     <%= f.label :name, class: "mb-1.5 block text-sm font-semibold" %>
     <%= f.text_field :name, autocomplete: "off", class: "input" %>
+  </div>
+
+  <div class="mb-8">
+    <label class="flex items-start gap-3 text-sm">
+      <%= f.check_box :used_by_new_projects, class: "mt-1" %>
+      <span>
+        <span class="block"><%= IssuePriority.human_attribute_name(:used_by_new_projects) %></span>
+        <span class="block text-xs text-slate-500"><%= t(".hints.used_by_new_projects") %></span>
+      </span>
+    </label>
   </div>
 
   <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-slate-200 pt-4">

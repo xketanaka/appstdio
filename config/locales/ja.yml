@@ -64,6 +64,7 @@ ja:
         used_by_new_projects: "新しいプロジェクトで使う"
       issue_priority:
         name: "名前"
+        used_by_new_projects: "新しいプロジェクトで使う"
       tenant:
         id: "テナントID"
         name: "テナント名"

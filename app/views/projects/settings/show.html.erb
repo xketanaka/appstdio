@@ -73,5 +73,53 @@
         <% end %>
       <% end %>
     </section>
+
+    <section id="project-priorities" class="mt-12">
+      <h2 class="mb-1 text-sm font-semibold"><%= t(".priorities.heading") %></h2>
+      <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
+
+      <table class="w-full text-sm">
+        <tbody>
+          <% @project_priorities.each_with_index do |project_priority, index| %>
+            <tr class="border-t border-slate-100">
+              <td class="py-2.5 pr-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span><%= project_priority.name %></span>
+                  <% if project_priority.selected_by_default? %>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".priorities.default") %></span>
+                  <% end %>
+                </span>
+              </td>
+              <td class="w-10 py-2.5">
+                <%= row_menu(t(".priorities.actions", name: project_priority.name)) do %>
+                  <% unless project_priority.selected_by_default? %>
+                    <%= row_menu_button t(".priorities.make_default"),
+                          make_default_project_project_priority_path(@project, project_priority), method: :patch %>
+                  <% end %>
+                  <%= row_menu_move_buttons move_project_project_priority_path(@project, project_priority),
+                        first: index.zero?, last: index == @project_priorities.size - 1 %>
+                  <% unless project_priority.selected_by_default? %>
+                    <%= row_menu_button t(".priorities.remove"), project_project_priority_path(@project, project_priority),
+                          method: :delete %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <% if @available_priorities.any? %>
+        <%= form_with url: project_project_priorities_path(@project), id: "add-project-priority",
+              class: "mt-4 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4" do %>
+          <div class="min-w-0 flex-1">
+            <%= label_tag :issue_priority_id, t(".priorities.add_label"), class: "mb-1.5 block text-sm font-semibold" %>
+            <%= select_tag :issue_priority_id, options_from_collection_for_select(@available_priorities, :id, :name),
+                  class: "input" %>
+          </div>
+          <%= submit_tag t(".priorities.add"), class: "btn btn-secondary" %>
+        <% end %>
+      <% end %>
+    </section>
   </div>
 </div>

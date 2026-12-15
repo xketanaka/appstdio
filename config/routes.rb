@@ -73,6 +73,12 @@ Rails.application.routes.draw do
       end
       resources :issue_statuses, path: "settings/pool_statuses", module: :projects,
         only: [:new, :create, :edit, :update, :destroy]
+      resources :project_priorities, path: "settings/priorities", module: :projects, only: [:create, :destroy] do
+        member do
+          patch :move
+          patch :make_default
+        end
+      end
     end
 
     namespace :files do

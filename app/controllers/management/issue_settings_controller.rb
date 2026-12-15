@@ -5,8 +5,9 @@ module Management
 
     def show
       @statuses = IssueStatus.ordered.to_a
-      @usage = ProjectStatus.group(:issue_status_id).count
+      @status_usage = ProjectStatus.group(:issue_status_id).count
       @priorities = IssuePriority.ordered.to_a
+      @priority_usage = ProjectPriority.group(:issue_priority_id).count
     end
   end
 end

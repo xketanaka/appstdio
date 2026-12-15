@@ -1,6 +1,6 @@
 require "test_helper"
 
-# 課題管理設定（テナントの管理者）と、プロジェクトの「設定」のステータスの一覧（プロジェクト管理者）
+# 課題管理設定（テナントの管理者）と、プロジェクトの「設定」のステータス・優先度の一覧（プロジェクト管理者）
 class IssueSettingsTest < ActionDispatch::IntegrationTest
   # プロジェクト機能を利用する。「新製品開発」の管理者は佐藤さん、山田さんはメンバー
   setup do
@@ -29,6 +29,12 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
   def project_status_names = in_tenant { @project.project_statuses.reload.map(&:name) }
 
+  def priority(name) = in_tenant { IssuePriority.find_by!(name:) }
+
+  def project_priority(name) = in_tenant { @project.project_priorities.joins(:issue_priority).find_by!(issue_priorities: { name: }) }
+
+  def project_priority_names = in_tenant { @project.project_priorities.reload.map(&:name) }
+
   describe "課題管理設定" do
     test "ステータスと優先度を、使っているプロジェクト数や既定と一緒に並べる" do
       login(@admin)
@@ -37,7 +43,8 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_select "#side-pane a[aria-current=page]", text: "課題管理設定"
       cells = css_select("#issue-statuses tr").first.css("td").first(2).map { it.text.squish }
       assert_equal ["未着手 分類：未着手 新しいプロジェクトで使う", "2プロジェクトで使用"], cells
-      assert_select "#issue-priorities tr", text: /通常\s+既定/
+      cells = css_select("#issue-priorities tr")[1].css("td").first(2).map { it.text.squish }
+      assert_equal ["通常 新しいプロジェクトで使う 既定", "2プロジェクトで使用"], cells
     end
 
     test "ステータスを足し、カテゴリも直せる。使われていないものだけ消せる" do
@@ -72,10 +79,10 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_select "[role=alert]", text: /名前/
     end
 
-    test "優先度を並べ替え、既定を替える。既定のものは消せない" do
+    test "優先度を並べ替え、既定を替える。既定のものと、プロジェクトが使っているものは消せない" do
       login(@admin)
-      low = in_tenant { IssuePriority.find_by!(name: "低") }
-      normal = in_tenant { IssuePriority.find_by!(name: "通常") }
+      low = priority("低")
+      normal = priority("通常")
 
       patch move_management_issue_priority_path(low), params: { direction: "up" }
       assert_equal %w[高 低 通常], in_tenant { IssuePriority.ordered.pluck(:name) }
@@ -85,8 +92,19 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
       patch make_default_management_issue_priority_path(low)
       assert in_tenant { low.reload.selected_by_default? }
+      get edit_management_issue_priority_path(normal)
+      assert_select "#destroy-issue-priority", count: 0
       delete management_issue_priority_path(normal)
-      assert_not in_tenant { IssuePriority.exists?(normal.id) }
+      assert_redirected_to edit_management_issue_priority_path(normal)
+      assert in_tenant { IssuePriority.exists?(normal.id) }
+
+      post management_issue_priorities_path, params: { issue_priority: { name: "至急", used_by_new_projects: "0" } }
+      urgent = priority("至急")
+      assert_not urgent.used_by_new_projects?
+      get edit_management_issue_priority_path(urgent)
+      assert_select "#destroy-issue-priority"
+      delete management_issue_priority_path(urgent)
+      assert_not in_tenant { IssuePriority.exists?(urgent.id) }
     end
 
     test "テナントの管理者だけが開け、プロジェクト機能を利用しないあいだは開けない" do
@@ -166,6 +184,33 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_response :not_found
       get new_project_issue_status_path(@project)
       assert_response :not_found
+      patch make_default_project_project_priority_path(@project, project_priority("高"))
+      assert_response :not_found
+    end
+  end
+
+  describe "プロジェクトの優先度の一覧" do
+    test "プロジェクト管理者は、並べ替え・既定の切り替え・外す・足すができる" do
+      login(@sato)
+      get project_settings_path(@project)
+      assert_select "#project-priorities tr", count: 3
+      assert_select "#project-priorities tr", text: /通常\s+既定/
+
+      patch move_project_project_priority_path(@project, project_priority("低")), params: { direction: "up" }
+      assert_equal %w[高 低 通常], project_priority_names
+
+      delete project_project_priority_path(@project, project_priority("通常"))
+      assert_equal "既定の優先度は外せません。別の優先度を既定にしてから外してください。", flash[:alert]
+      patch make_default_project_project_priority_path(@project, project_priority("高"))
+      assert project_priority("高").selected_by_default?
+      delete project_project_priority_path(@project, project_priority("通常"))
+      assert_equal %w[高 低], project_priority_names
+      assert_equal %w[高 通常 低], in_tenant { @other.project_priorities.map(&:name) }, "ほかのプロジェクトは変わらない"
+
+      get project_settings_path(@project)
+      assert_select "#add-project-priority option", text: "通常"
+      post project_project_priorities_path(@project), params: { issue_priority_id: priority("通常").id }
+      assert_equal %w[高 低 通常], project_priority_names
     end
   end
 end

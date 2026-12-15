@@ -78,9 +78,21 @@ ja:
           add_label: "ほかのプロジェクトのステータスから足す"
           option: "%{name}（%{category}）"
           add: "足す"
+        priorities:
+          heading: "優先度"
+          hint: "課題に使う優先度と、その並び順です。既定のものが、課題を作ったときに選ばれています。足せるのは、テナントの管理者が用意した優先度です。"
+          default: "既定"
+          actions: "%{name} の操作"
+          make_default: "既定にする"
+          remove: "一覧から外す"
+          add_label: "優先度を足す"
+          add: "足す"
     project_statuses:
       destroy:
         initial: "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。"
+    project_priorities:
+      destroy:
+        default: "既定の優先度は外せません。別の優先度を既定にしてから外してください。"
     issue_statuses:
       form:
         hints:
@@ -577,15 +589,15 @@ ja:
         heading: "課題管理設定"
         actions: "%{name} の操作"
         edit: "編集"
+        used_by_new_projects: "新しいプロジェクトで使う"
+        usage: "%{count}プロジェクトで使用"
         statuses:
           heading: "ステータス"
           hint: "全プロジェクトで共通のステータスです。各プロジェクトは、ここから使うものを選びます。"
           new: "ステータスを追加"
-          used_by_new_projects: "新しいプロジェクトで使う"
-          usage: "%{count}プロジェクトで使用"
         priorities:
           heading: "優先度"
-          hint: "全プロジェクトで共通の優先度です。既定のものが、課題を作ったときに選ばれています。"
+          hint: "全プロジェクトで共通の優先度です。各プロジェクトは、ここから使うものを選びます。既定のものは、新しいプロジェクトでも既定になります。"
           new: "優先度を追加"
           default: "既定"
           make_default: "既定にする"
@@ -607,6 +619,8 @@ ja:
         in_use: "プロジェクトで使っているステータスは削除できません。"
     issue_priorities:
       form:
+        hints:
+          used_by_new_projects: "新しく作ったプロジェクトの優先度の一覧に、最初から入れます。"
         cancel: "キャンセル"
       new:
         title: "優先度を追加"
@@ -615,6 +629,8 @@ ja:
         title: "優先度の編集 - %{name}"
         heading: "優先度の編集"
         destroy: "削除"
+      destroy:
+        in_use: "プロジェクトで使っている優先度は削除できません。"
     tenant_settings:
       show:
         title: "組織設定"
