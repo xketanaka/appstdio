@@ -15,9 +15,9 @@ class ProjectVisit < ApplicationRecord
     )
   end
 
-  # 最近開いた順の、今も参加している有効なプロジェクト
+  # 最近開いた順の、今も開けるプロジェクト（Project.accessible_by）
   def self.recent_projects(tenant_user)
-    Project.joined_by(tenant_user).includes(:group)
+    Project.accessible_by(tenant_user).includes(:group)
       .joins(:visits).merge(where(tenant_user:))
       .order(visited_at: :desc).limit(RECENT_LIMIT)
   end

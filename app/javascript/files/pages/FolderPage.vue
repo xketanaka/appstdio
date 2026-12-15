@@ -151,7 +151,7 @@ const { over: overFolder, handlers: folderTarget } = useDropTargets()
         {{ t("folder.history") }}
       </button>
       <button
-        v-if="data.can_manage"
+        v-if="data.can_share"
         type="button"
         class="btn btn-secondary btn-sm"
         @click="showSharing({ id: data.folder.id, name: data.folder.label, kind: 'folder' })"

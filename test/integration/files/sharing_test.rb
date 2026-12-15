@@ -114,7 +114,21 @@ class FilesSharingTest < FilesIntegrationTest
         .reverse.map { it["manageable"] }
 
       get files_api_folder_path(@sales)
-      assert json["can_manage"]
+      assert json["can_share"]
+    end
+
+    test "マイドライブのルートは、本人でも共有設定できない" do
+      root = TenantContext.switch(tenant: @tenant) { Files::Drive.personal_root(@member) }
+      login(@member_user)
+      get files_api_folder_path(root)
+      assert_not json["can_share"]
+
+      get files_api_node_permissions_path(root)
+      assert_response :not_found
+      patch files_api_node_permissions_path(root), params: { changes: [
+        { subject_type: "group", subject_id: @everyone.id, role: "viewer" },
+      ] }, as: :json
+      assert_response :not_found
     end
 
     test "加える相手の候補は、有効なグループと有効・招待中の人" do

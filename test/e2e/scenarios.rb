@@ -73,7 +73,7 @@ module E2eScenarios
     end
   end
 
-  # プロジェクト機能を利用する。佐藤さんは「新製品開発」と「社内改善」に参加している
+  # プロジェクト機能を利用する。佐藤さんは「新製品開発」（プロジェクト管理者）と「社内改善」に参加している
   def projects
     key = SecureRandom.hex(4)
     tenant = Tenant.setup!(name: "E2E #{key}")
@@ -82,9 +82,9 @@ module E2eScenarios
     TenantContext.switch(tenant: tenant) do
       TenantSetting.find_by!(tenant:).update!(projects_enabled: true)
       sato = TenantUser.create!(tenant:, user: sato_user, display_name: "佐藤さん", role: :member, status: :active)
-      %w[新製品開発 社内改善].each do |name|
+      { "新製品開発" => :leader, "社内改善" => :member }.each do |name, role|
         project = Project.build(tenant:).tap { it.save_with(name:, label_names: []) }
-        GroupMember.create!(tenant:, group: project.group, tenant_user: sato)
+        GroupMember.create!(tenant:, group: project.group, tenant_user: sato, role:)
       end
 
       { sato: { email: sato_user.email, password: PASSWORD } }

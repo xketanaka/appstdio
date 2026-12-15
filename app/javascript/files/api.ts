@@ -79,7 +79,7 @@ export type FolderPayload = {
   breadcrumbs: FolderLink[]
   via_shared: boolean
   can_edit: boolean
-  can_manage: boolean
+  can_share: boolean
   entries: Entry[]
 }
 

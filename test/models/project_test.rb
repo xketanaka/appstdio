@@ -70,6 +70,50 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 0, Group.project.count
   end
 
+  test "internal にするとドライブのルートに「全員=編集者」を足し、private に戻すと変えていても消す" do
+    project = create_project("新製品開発")
+    everyone = Group.everyone_of(@tenant)
+    assert_nil Files::Drive.group_drive.find_by(group: project.group), "既定（private・使う）ではドライブを作らない"
+
+    assert project.update_settings(visibility: "internal", drive_enabled: true)
+    root = Files::Drive.group_drive.find_by!(group: project.group).root
+    assert_equal "editor", root.permissions.find_by!(group: everyone).role
+
+    nested = Files::Node.create_folder!(parent: root, name: "公開", creator: @owner)
+    nested.permissions.create!(tenant: @tenant, group: everyone, role: :viewer)
+    root.permissions.find_by!(group: everyone).update!(role: :viewer)
+    assert project.save_with(name: "新製品開発2", label_names: [])
+    assert_equal "viewer", root.permissions.find_by!(group: everyone).role, "可視性が変わらなければ共有設定に触らない"
+
+    root.permissions.where(group: everyone).delete_all
+    assert project.update_settings(visibility: "internal", drive_enabled: true)
+    assert_not root.permissions.exists?(group: everyone), "共有設定で外したものを足し直さない"
+
+    assert project.update_settings(visibility: "private", drive_enabled: true)
+    assert project.update_settings(visibility: "internal", drive_enabled: true)
+    assert project.update_settings(visibility: "private", drive_enabled: true)
+    assert_not root.permissions.exists?(group: everyone)
+    assert nested.permissions.exists?(group: everyone), "下のフォルダの「全員」への共有は残す"
+  end
+
+  test "プロジェクトドライブを使わないにすると、ドライブを止め、使うようにすると戻す" do
+    project = create_project("新製品開発")
+
+    assert project.update_settings(visibility: "private", drive_enabled: false)
+    assert_not project.drive_enabled?
+    assert Files::Drive.unavailable.exists?(group: project.group)
+
+    assert project.update_settings(visibility: "private", drive_enabled: true)
+    assert project.drive_enabled?
+  end
+
+  test "知らない可視性では保存しない" do
+    project = create_project("新製品開発")
+
+    assert_not project.update_settings(visibility: "public", drive_enabled: true)
+    assert_equal "private", project.reload.visibility
+  end
+
   test "最上位の「プロジェクト」と同じ名前の部署が最上位にあると、作れない" do
     Group.create!(tenant: @tenant, name: "プロジェクト")
 

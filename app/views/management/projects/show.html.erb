@@ -30,6 +30,13 @@
       <%= render "suspension" %>
     <% end %>
 
+    <dl id="project-settings" class="mb-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+      <dt class="text-slate-500"><%= t(".settings.visibility") %></dt>
+      <dd><%= t(".settings.visibilities.#{@project.visibility}") %></dd>
+      <dt class="text-slate-500"><%= t(".settings.drive") %></dt>
+      <dd><%= t(".settings.drive_#{@project.drive_enabled? ? "enabled" : "disabled"}") %></dd>
+    </dl>
+
     <section id="project-members" class="mb-8">
       <div class="mb-1 flex min-h-8 items-center justify-between gap-4">
         <h3 class="text-sm font-semibold"><%= t(".members.heading", count: @members.size) %></h3>

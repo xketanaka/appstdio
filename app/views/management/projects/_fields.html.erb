@@ -6,3 +6,5 @@
 
 <%# ラベルはグループのラベル（プロジェクトの中身はグループ） %>
 <%= render "management/labels_field", form:, suggestions: GroupLabel.order(:name).pluck(:name) %>
+
+<%= render "projects/settings_fields", form: %>

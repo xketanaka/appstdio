@@ -632,7 +632,9 @@ CREATE TABLE public.projects (
     tenant_id uuid NOT NULL,
     group_id bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    visibility character varying DEFAULT 'private'::character varying NOT NULL,
+    CONSTRAINT projects_visibility_check CHECK (((visibility)::text = ANY ((ARRAY['private'::character varying, 'internal'::character varying])::text[])))
 );
 
 
@@ -2519,6 +2521,7 @@ CREATE POLICY tenant_users_update ON public.tenant_users FOR UPDATE TO appstdio_
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210090000'),
 ('20261128100000'),
 ('20261127100000'),
 ('20261124100000'),

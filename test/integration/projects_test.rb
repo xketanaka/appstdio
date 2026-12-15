@@ -106,6 +106,60 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_select "#project-list", 0
   end
 
+  test "internal のプロジェクトは、参加していない人も開け、選ぶ画面では参加しているものと分けて並べる" do
+    in_tenant { @kaizen.update_settings(visibility: "internal", drive_enabled: true) }
+    login(@yamada)
+
+    get projects_path
+    assert_equal ["新製品開発"], css_select("#project-list li a").map(&:text)
+    assert_equal ["社内改善"], css_select("#internal-project-list li a").map(&:text)
+
+    get project_path(@kaizen)
+    assert_response :success
+    assert_equal ["社内改善"], switcher_entries
+    assert_select "#rail-settings", 0, "参加していない一般の利用者は設定を変えられない"
+
+    login(@sato)
+    get projects_path
+    assert_equal ["社内改善", "新製品開発"], css_select("#project-list li a").map(&:text), "参加しているものは参加している側に出す"
+    assert_select "#internal-project-list", 0
+  end
+
+  test "帯の「設定」は、プロジェクト管理者とテナントの管理者だけが開ける" do
+    in_tenant { @kaizen.update_settings(visibility: "internal", drive_enabled: true) }
+
+    login(@sato)
+    get project_path(@product)
+    assert_select "#rail-settings[href=?]", project_settings_path(@product)
+    get project_settings_path(@product)
+    assert_response :success
+    assert_select "#rail-settings[aria-current=page]"
+
+    get project_settings_path(@kaizen)
+    assert_response :not_found, "メンバーでもプロジェクト管理者でなければ開けない"
+
+    login(@admin)
+    get project_settings_path(@kaizen)
+    assert_response :success, "テナントの管理者は、開けるプロジェクトなら設定も開ける"
+    get project_settings_path(@product)
+    assert_response :not_found, "参加していない private のものは、管理者でも中の画面は開けない（プロジェクト管理を使う）"
+  end
+
+  test "設定で、公開範囲とプロジェクトドライブを使うかを変える" do
+    login(@sato)
+    patch project_settings_path(@product), params: { project: { visibility: "internal", drive_enabled: "0" } }
+    assert_redirected_to project_settings_path(@product)
+
+    in_tenant do
+      @product.reload
+      assert @product.visibility_internal?
+      assert_not @product.drive_enabled?
+    end
+
+    patch project_settings_path(@product), params: { project: { visibility: "public", drive_enabled: "1" } }
+    assert_response :unprocessable_entity
+  end
+
   test "プロジェクト機能を利用しないにすると、メニューから消え、画面も開けない" do
     in_tenant { TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: false) }
     login(@sato)
