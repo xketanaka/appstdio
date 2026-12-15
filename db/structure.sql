@@ -563,6 +563,7 @@ CREATE TABLE public.issue_priorities (
     tenant_id uuid NOT NULL,
     name character varying NOT NULL,
     "position" integer NOT NULL,
+    used_by_new_projects boolean DEFAULT false NOT NULL,
     selected_by_default boolean DEFAULT false NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
@@ -660,6 +661,39 @@ CREATE SEQUENCE public.operators_id_seq
 --
 
 ALTER SEQUENCE public.operators_id_seq OWNED BY public.operators.id;
+
+
+--
+-- Name: project_priorities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.project_priorities (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    project_id bigint NOT NULL,
+    issue_priority_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    selected_by_default boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: project_priorities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.project_priorities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: project_priorities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.project_priorities_id_seq OWNED BY public.project_priorities.id;
 
 
 --
@@ -1088,6 +1122,13 @@ ALTER TABLE ONLY public.operators ALTER COLUMN id SET DEFAULT nextval('public.op
 
 
 --
+-- Name: project_priorities id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_priorities ALTER COLUMN id SET DEFAULT nextval('public.project_priorities_id_seq'::regclass);
+
+
+--
 -- Name: project_statuses id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1277,6 +1318,14 @@ ALTER TABLE ONLY public.issue_statuses
 
 ALTER TABLE ONLY public.operators
     ADD CONSTRAINT operators_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: project_priorities project_priorities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_priorities
+    ADD CONSTRAINT project_priorities_pkey PRIMARY KEY (id);
 
 
 --
@@ -1661,6 +1710,27 @@ CREATE UNIQUE INDEX index_operators_on_email ON public.operators USING btree (em
 
 
 --
+-- Name: index_project_priorities_on_default_per_project; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_project_priorities_on_default_per_project ON public.project_priorities USING btree (project_id) WHERE selected_by_default;
+
+
+--
+-- Name: index_project_priorities_on_issue_priority_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_project_priorities_on_issue_priority_id ON public.project_priorities USING btree (issue_priority_id);
+
+
+--
+-- Name: index_project_priorities_on_project_id_and_issue_priority_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_project_priorities_on_project_id_and_issue_priority_id ON public.project_priorities USING btree (project_id, issue_priority_id);
+
+
+--
 -- Name: index_project_statuses_on_initial_per_project; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2036,6 +2106,22 @@ ALTER TABLE ONLY public.files_versions
 
 
 --
+-- Name: project_priorities fk_rails_b820b52afd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_priorities
+    ADD CONSTRAINT fk_rails_b820b52afd FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: project_priorities fk_rails_bcb89e7776; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_priorities
+    ADD CONSTRAINT fk_rails_bcb89e7776 FOREIGN KEY (issue_priority_id) REFERENCES public.issue_priorities(id);
+
+
+--
 -- Name: files_nodes fk_rails_bccaddf537; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2065,6 +2151,14 @@ ALTER TABLE ONLY public.active_storage_attachments
 
 ALTER TABLE ONLY public.projects
     ADD CONSTRAINT fk_rails_c6b5275ea1 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: project_priorities fk_rails_cb83e5a489; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.project_priorities
+    ADD CONSTRAINT fk_rails_cb83e5a489 FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
 
 
 --
@@ -2608,6 +2702,40 @@ CREATE POLICY issue_statuses_update ON public.issue_statuses FOR UPDATE TO appst
 --
 
 ALTER TABLE public.operators ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: project_priorities; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.project_priorities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: project_priorities project_priorities_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY project_priorities_delete ON public.project_priorities FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: project_priorities project_priorities_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY project_priorities_insert ON public.project_priorities FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: project_priorities project_priorities_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY project_priorities_select ON public.project_priorities FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: project_priorities project_priorities_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY project_priorities_update ON public.project_priorities FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
 
 --
 -- Name: project_statuses; Type: ROW SECURITY; Schema: public; Owner: -
