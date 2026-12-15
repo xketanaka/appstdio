@@ -65,6 +65,14 @@ Rails.application.routes.draw do
     resources :projects, only: [:index, :show] do
       get :resume, on: :collection
       resource :settings, only: [:show, :update], module: :projects
+      resources :project_statuses, path: "settings/statuses", module: :projects, only: [:create, :destroy] do
+        member do
+          patch :move
+          patch :make_initial
+        end
+      end
+      resources :issue_statuses, path: "settings/pool_statuses", module: :projects,
+        only: [:new, :create, :edit, :update, :destroy]
     end
 
     namespace :files do
@@ -163,6 +171,16 @@ Rails.application.routes.draw do
           get :confirm_suspend
           post :suspend
           post :reactivate
+        end
+      end
+      resource :issue_settings, only: [:show]
+      resources :issue_statuses, only: [:new, :create, :edit, :update, :destroy] do
+        patch :move, on: :member
+      end
+      resources :issue_priorities, only: [:new, :create, :edit, :update, :destroy] do
+        member do
+          patch :move
+          patch :make_default
         end
       end
       resource :tenant_setting, only: [:show, :edit, :update]

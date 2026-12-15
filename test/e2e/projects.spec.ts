@@ -45,3 +45,22 @@ test("プロジェクト管理者は、帯の「設定」から公開範囲を�
   await expect(page.getByRole("status")).toBeVisible()
   await expect(page.getByLabel("社内に公開")).toBeChecked()
 })
+
+test("プロジェクト管理者は、「設定」で新しいステータスを作り、行のメニューから初期ステータスにする", async ({ page }) => {
+  await login(page, data.sato)
+  await page.goto("/projects")
+  await page.getByRole("link", { name: "新製品開発" }).click()
+  await page.getByRole("navigation", { name: "プロジェクトのメニュー" }).getByRole("link", { name: "設定" }).click()
+
+  await page.getByRole("link", { name: "新しいステータスを作る" }).click()
+  await page.getByLabel("名前").fill("受付")
+  await page.getByRole("button", { name: "保存" }).click()
+
+  const statuses = page.locator("#project-statuses")
+  await expect(statuses.getByRole("row").last()).toContainText("受付")
+  await statuses.getByLabel("受付 の操作").click()
+  await statuses.getByRole("button", { name: "初期ステータスにする" }).click()
+  // 行の名前の欄（操作のメニューは除く）に印が出る
+  await expect(statuses.getByRole("row").last().getByRole("cell").first()).toContainText("初期ステータス")
+  await expect(statuses.getByRole("row").first().getByRole("cell").first()).not.toContainText("初期ステータス")
+})

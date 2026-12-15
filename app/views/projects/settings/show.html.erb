@@ -12,5 +12,66 @@
         <%= f.submit t("actions.save"), class: "btn btn-primary" %>
       </div>
     <% end %>
+
+    <section id="project-statuses" class="mt-12">
+      <div class="mb-1 flex items-center justify-between gap-4">
+        <h2 class="text-sm font-semibold"><%= t(".statuses.heading") %></h2>
+        <%= link_to t(".statuses.new"), new_project_issue_status_path(@project), id: "new-project-status",
+              class: "btn btn-secondary btn-sm" %>
+      </div>
+      <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
+
+      <table class="w-full">
+        <tbody>
+          <% @project_statuses.each_with_index do |project_status, index| %>
+            <% status = project_status.issue_status %>
+            <tr class="border-t border-slate-200">
+              <td class="py-2.5 pr-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span><%= status.name %></span>
+                  <%= issue_status_category(status) %>
+                  <% if project_status.initial? %>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".statuses.initial") %></span>
+                  <% end %>
+                </span>
+                <% if status.description.present? %>
+                  <span class="mt-0.5 block text-xs text-slate-500"><%= status.description %></span>
+                <% end %>
+              </td>
+              <td class="w-10 py-2.5">
+                <%= row_menu(t(".statuses.actions", name: status.name)) do %>
+                  <% unless project_status.initial? %>
+                    <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_status_path(@project, project_status),
+                          method: :patch %>
+                  <% end %>
+                  <%= row_menu_move_buttons move_project_project_status_path(@project, project_status),
+                        first: index.zero?, last: index == @project_statuses.size - 1 %>
+                  <% if @own_status_ids.include?(status.id) %>
+                    <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
+                  <% end %>
+                  <% unless project_status.initial? %>
+                    <%= row_menu_button t(".statuses.remove"), project_project_status_path(@project, project_status),
+                          method: :delete %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <% if @available_statuses.any? %>
+        <%= form_with url: project_project_statuses_path(@project), id: "add-project-status",
+              class: "mt-4 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4" do %>
+          <div class="min-w-0 flex-1">
+            <%= label_tag :issue_status_id, t(".statuses.add_label"), class: "mb-1.5 block text-sm font-semibold" %>
+            <%= select_tag :issue_status_id,
+                  options_for_select(@available_statuses.map { [t(".statuses.option", name: it.name, category: t("enums.issue_status.category.#{it.category}")), it.id] }),
+                  class: "input" %>
+          </div>
+          <%= submit_tag t(".statuses.add"), class: "btn btn-secondary" %>
+        <% end %>
+      <% end %>
+    </section>
   </div>
 </div>

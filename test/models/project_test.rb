@@ -129,4 +129,51 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not Group.new(tenant: @tenant, kind: :project, name: "直下でない", parent: Group.create!(tenant: @tenant, name: "営業部")).valid?
     assert_not Group.new(tenant: @tenant, kind: :project, name: "最上位").valid?
   end
+
+  describe "ステータスの一覧" do
+    test "作ると、「新しいプロジェクトで使う」ステータスをプールの順に入れ、最初のものを初期ステータスにする" do
+      IssueStatus.find_by!(name: "処理済み").update!(used_by_new_projects: false)
+      project = create_project("新製品開発")
+
+      assert_equal %w[未着手 処理中 完了], project.project_statuses.map(&:name)
+      assert_equal ["未着手"], project.project_statuses.select(&:initial?).map(&:name)
+
+      project.save_with(name: "新製品開発2", label_names: [])
+      assert_equal 3, project.project_statuses.count, "名前を変えただけでは足さない"
+    end
+
+    test "初期ステータスを替える。初期ステータスは外せない" do
+      project = create_project("新製品開発")
+      initial, doing = project.project_statuses.first(2)
+
+      assert_not project.remove_status(initial)
+      project.make_initial!(doing)
+      assert_equal [doing], project.project_statuses.reload.select(&:initial?)
+      assert project.remove_status(initial.reload)
+      assert_equal %w[処理中 処理済み 完了], project.project_statuses.reload.map(&:name)
+    end
+
+    test "プールに新しく作ったステータスは、一覧の最後に足す。作れなければ何も足さない" do
+      project = create_project("新製品開発")
+
+      assert project.create_status(IssueStatus.new(name: "保留", category: "in_progress"))
+      assert_equal "保留", project.project_statuses.reload.last.name
+      assert_equal "保留", IssueStatus.ordered.last.name
+
+      assert_not project.create_status(IssueStatus.new(name: "保留", category: "open"))
+      assert_equal 5, project.project_statuses.count
+    end
+
+    test "このプロジェクトだけが使っているステータスは、一覧から外してプールからも消せる" do
+      project = create_project("新製品開発")
+      other = create_project("社内改善")
+      hold = IssueStatus.new(name: "保留", category: "in_progress")
+      project.create_status(hold)
+
+      assert_not project.delete_status(IssueStatus.find_by!(name: "処理中")), "ほかのプロジェクトも使っている"
+      assert project.delete_status(hold)
+      assert_not IssueStatus.exists?(hold.id)
+      assert_equal 4, other.project_statuses.count
+    end
+  end
 end

@@ -4,6 +4,7 @@ class Project < ApplicationRecord
   belongs_to :tenant
   belongs_to :group
   has_many :visits, class_name: "ProjectVisit"
+  has_many :project_statuses, -> { ordered }, inverse_of: :project
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -37,18 +38,66 @@ class Project < ApplicationRecord
   # 名前とラベルをグループに保存する。作るときはプロジェクトの行も作る。保存できなければ false で、
   # グループの誤りをプロジェクトの誤りとして持たせる（名前の訳を「プロジェクト名」にするため）。
   # 設定（可視性・プロジェクトドライブを使うか）は、渡したときだけ変える
+  # 作るときは、ステータスの一覧に「新しいプロジェクトで使う」ステータスを入れる（テンプレートができるまでのつなぎ）
   def save_with(name:, label_names:, visibility: self.visibility, drive_enabled: drive_enabled?)
     group.name = name
     self.visibility = visibility
+    creating = new_record?
     transaction do
       unless group.save_with_labels(label_names) && valid?
         group.errors.each { it.attribute == :name ? errors.add(:name, it.type, **it.options) : errors.add(:base, it.message) }
         raise ActiveRecord::Rollback
       end
       save!
+      IssueStatus.where(used_by_new_projects: true).ordered.each { add_status!(it) } if creating
       sync_drive!(drive_enabled:)
       true
     end
+  end
+
+  # ステータスの一覧の最後に足す。初期ステータスがまだ無ければ、足したものを初期ステータスにする
+  def add_status!(issue_status)
+    project_statuses.new(tenant:, issue_status:, initial: !project_statuses.exists?(initial: true)).place_last.save!
+  end
+
+  # プールに新しいステータスを作り、この一覧に足す。作れなければ false（誤りはステータスに残る）
+  def create_status(issue_status)
+    issue_status.tenant = tenant
+    issue_status.place_last
+    transaction do
+      raise ActiveRecord::Rollback unless issue_status.save
+
+      add_status!(issue_status)
+      true
+    end
+  end
+
+  # 初期ステータスを替える。初期ステータスはプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す
+  def make_initial!(project_status)
+    transaction do
+      project_statuses.where(initial: true).where.not(id: project_status.id).update_all(initial: false)
+      project_status.update!(initial: true)
+    end
+  end
+
+  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。外せなければ false
+  def remove_status(project_status)
+    return false if project_status.initial?
+
+    project_status.destroy!
+    true
+  end
+
+  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。消せなければ false
+  def delete_status(issue_status)
+    project_status = project_statuses.find_by!(issue_status:)
+    return false if project_status.initial? || !issue_status.used_only_by?(self)
+
+    transaction do
+      project_status.destroy!
+      issue_status.destroy!
+    end
+    true
   end
 
   # プロジェクトの中の「設定」から、設定だけを変える

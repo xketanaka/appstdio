@@ -19,6 +19,12 @@ module ProjectContext
     ProjectVisit.record!(tenant_user: current_tenant_user, project: @project)
   end
 
+  # プロジェクトの「設定」の画面を開く。開けるのは、プロジェクト管理者とテナントの管理者
+  def open_project_settings
+    open_project(params[:project_id])
+    raise ActiveRecord::RecordNotFound unless project_manageable?
+  end
+
   def project_manageable?
     @project.manageable_by?(current_tenant_user)
   end

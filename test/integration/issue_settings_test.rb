@@ -1,0 +1,171 @@
+require "test_helper"
+
+# 課題管理設定（テナントの管理者）と、プロジェクトの「設定」のステータスの一覧（プロジェクト管理者）
+class IssueSettingsTest < ActionDispatch::IntegrationTest
+  # プロジェクト機能を利用する。「新製品開発」の管理者は佐藤さん、山田さんはメンバー
+  setup do
+    @tenant = Tenant.setup!(name: "テナントA")
+    @admin = create_member(@tenant, email: "admin@example.com", display_name: "管理者さん", role: :admin)
+    @sato = create_member(@tenant, email: "sato@example.com", display_name: "佐藤さん", role: :member)
+    @yamada = create_member(@tenant, email: "yamada@example.com", display_name: "山田さん", role: :member)
+    in_tenant do
+      TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: true)
+      @project = Project.build(tenant: @tenant).tap { it.save_with(name: "新製品開発", label_names: []) }
+      @other = Project.build(tenant: @tenant).tap { it.save_with(name: "社内改善", label_names: []) }
+      GroupMember.create!(tenant: @tenant, group: @project.group, tenant_user: @sato, role: :leader)
+      GroupMember.create!(tenant: @tenant, group: @project.group, tenant_user: @yamada)
+    end
+  end
+
+  teardown do
+    TenantContext.clear
+  end
+
+  def in_tenant(&) = TenantContext.switch(tenant: @tenant, &)
+
+  def status(name) = in_tenant { IssueStatus.find_by!(name:) }
+
+  def project_status(name) = in_tenant { @project.project_statuses.joins(:issue_status).find_by!(issue_statuses: { name: }) }
+
+  def project_status_names = in_tenant { @project.project_statuses.reload.map(&:name) }
+
+  describe "課題管理設定" do
+    test "ステータスと優先度を、使っているプロジェクト数や既定と一緒に並べる" do
+      login(@admin)
+      get management_issue_settings_path
+
+      assert_select "#side-pane a[aria-current=page]", text: "課題管理設定"
+      cells = css_select("#issue-statuses tr").first.css("td").first(2).map { it.text.squish }
+      assert_equal ["未着手 未着手 新しいプロジェクトで使う", "2プロジェクトで使用"], cells
+      assert_select "#issue-priorities tr", text: /通常\s+既定/
+    end
+
+    test "ステータスを足し、カテゴリも直せる。使われていないものだけ消せる" do
+      login(@admin)
+      post management_issue_statuses_path,
+        params: { issue_status: { name: "保留", category: "in_progress", description: "外部の返事待ち", used_by_new_projects: "0" } }
+      assert_redirected_to management_issue_settings_path
+      hold = status("保留")
+      assert_equal %w[in_progress 外部の返事待ち], [hold.category, hold.description]
+      assert_equal "保留", in_tenant { IssueStatus.ordered.last.name }
+
+      patch management_issue_status_path(hold), params: { issue_status: { category: "open" } }
+      assert_equal "open", status("保留").category
+
+      get edit_management_issue_status_path(hold)
+      assert_select "#destroy-issue-status"
+      delete management_issue_status_path(hold)
+      assert_not in_tenant { IssueStatus.exists?(hold.id) }
+
+      get edit_management_issue_status_path(status("完了"))
+      assert_select "#destroy-issue-status", count: 0
+      delete management_issue_status_path(status("完了"))
+      assert_redirected_to edit_management_issue_status_path(status("完了"))
+      assert in_tenant { IssueStatus.exists?(name: "完了") }
+    end
+
+    test "名前が重なると 422 で出し直す" do
+      login(@admin)
+      post management_issue_statuses_path, params: { issue_status: { name: "完了", category: "closed" } }
+
+      assert_response :unprocessable_entity
+      assert_select "[role=alert]", text: /名前/
+    end
+
+    test "優先度を並べ替え、既定を替える。既定のものは消せない" do
+      login(@admin)
+      low = in_tenant { IssuePriority.find_by!(name: "低") }
+      normal = in_tenant { IssuePriority.find_by!(name: "通常") }
+
+      patch move_management_issue_priority_path(low), params: { direction: "up" }
+      assert_equal %w[高 低 通常], in_tenant { IssuePriority.ordered.pluck(:name) }
+
+      delete management_issue_priority_path(normal)
+      assert_response :not_found
+
+      patch make_default_management_issue_priority_path(low)
+      assert in_tenant { low.reload.selected_by_default? }
+      delete management_issue_priority_path(normal)
+      assert_not in_tenant { IssuePriority.exists?(normal.id) }
+    end
+
+    test "テナントの管理者だけが開け、プロジェクト機能を利用しないあいだは開けない" do
+      login(@sato)
+      get management_issue_settings_path
+      assert_response :not_found
+
+      login(@admin)
+      in_tenant { TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: false) }
+      get management_issue_settings_path
+      assert_response :not_found
+    end
+  end
+
+  describe "プロジェクトのステータスの一覧" do
+    test "プロジェクト管理者は、並べ替え・初期ステータスの切り替え・外す・足すができる" do
+      login(@sato)
+      get project_settings_path(@project)
+      assert_select "#project-statuses tr", count: 4
+      assert_select "#project-statuses tr", text: /未着手.*初期ステータス/m
+
+      patch move_project_project_status_path(@project, project_status("完了")), params: { direction: "up" }
+      assert_equal %w[未着手 処理中 完了 処理済み], project_status_names
+
+      patch make_initial_project_project_status_path(@project, project_status("処理中"))
+      assert project_status("処理中").initial?
+
+      delete project_project_status_path(@project, project_status("処理中"))
+      assert_equal "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。", flash[:alert]
+      delete project_project_status_path(@project, project_status("未着手"))
+      assert_equal %w[処理中 完了 処理済み], project_status_names
+
+      get project_settings_path(@project)
+      assert_select "#add-project-status option", text: "未着手（未着手）"
+      post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
+      assert_equal %w[処理中 完了 処理済み 未着手], project_status_names
+    end
+
+    test "新しいステータスをプールに作って一覧に足し、このプロジェクトだけが使っている間は直せる" do
+      login(@sato)
+      post project_issue_statuses_path(@project), params: { issue_status: { name: "保留", category: "in_progress" } }
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+      hold = status("保留")
+      assert_equal "保留", project_status_names.last
+
+      get project_settings_path(@project)
+      assert_select "#project-statuses a[href=?]", edit_project_issue_status_path(@project, hold)
+      assert_select "#project-statuses a[href=?]", edit_project_issue_status_path(@project, status("完了")), count: 0
+
+      patch project_issue_status_path(@project, hold), params: { issue_status: { name: "保留中", category: "closed" } }
+      hold = in_tenant { hold.reload }
+      assert_equal %w[保留中 in_progress], [hold.name, hold.category], "カテゴリは変えられない"
+
+      get edit_project_issue_status_path(@project, status("完了"))
+      assert_response :not_found
+
+      in_tenant { @other.add_status!(hold) }
+      get edit_project_issue_status_path(@project, hold)
+      assert_response :not_found, "ほかのプロジェクトも使い始めたら、テナントの管理者だけが直せる"
+    end
+
+    test "このプロジェクトだけが使っているステータスは、プールから消せる" do
+      login(@sato)
+      post project_issue_statuses_path(@project), params: { issue_status: { name: "保留", category: "in_progress" } }
+      hold = status("保留")
+
+      delete project_issue_status_path(@project, hold)
+      assert_not in_tenant { IssueStatus.exists?(hold.id) }
+      assert_equal %w[未着手 処理中 処理済み 完了], project_status_names
+    end
+
+    test "メンバーは開けない" do
+      login(@yamada)
+      get project_settings_path(@project)
+      assert_response :not_found
+      post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
+      assert_response :not_found
+      get new_project_issue_status_path(@project)
+      assert_response :not_found
+    end
+  end
+end

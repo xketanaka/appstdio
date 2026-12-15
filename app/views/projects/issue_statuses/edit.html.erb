@@ -1,0 +1,13 @@
+<% content_for :title do %><%= t(".title", name: @status.name_in_database) %><% end -%>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="mb-6 text-title"><%= t(".heading") %></h1>
+    <%= render "form", url: project_issue_status_path(@project, @status), method: :patch %>
+
+    <div class="mt-8 border-t border-slate-200 pt-4">
+      <p class="mb-3 text-xs text-slate-500"><%= t(".destroy_hint") %></p>
+      <%= button_to t(".destroy"), project_issue_status_path(@project, @status), method: :delete, id: "destroy-issue-status",
+            class: "btn btn-danger" %>
+    </div>
+  </div>
+</div>

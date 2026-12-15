@@ -1,0 +1,78 @@
+<% content_for :title do %><%= t(".title") %><% end -%>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="mb-6 text-title"><%= t(".heading") %></h1>
+
+    <section id="issue-statuses" class="mb-10">
+      <div class="mb-1 flex items-center justify-between gap-4">
+        <h2 class="text-sm font-semibold"><%= t(".statuses.heading") %></h2>
+        <%= link_to t(".statuses.new"), new_management_issue_status_path, id: "new-issue-status", class: "btn btn-secondary btn-sm" %>
+      </div>
+      <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
+      <table class="w-full">
+        <tbody>
+          <% @statuses.each_with_index do |status, index| %>
+            <tr class="border-t border-slate-200">
+              <td class="py-2.5 pr-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span><%= status.name %></span>
+                  <%= issue_status_category(status) %>
+                  <% if status.used_by_new_projects? %>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".statuses.used_by_new_projects") %></span>
+                  <% end %>
+                </span>
+                <% if status.description.present? %>
+                  <span class="mt-0.5 block text-xs text-slate-500"><%= status.description %></span>
+                <% end %>
+              </td>
+              <td class="px-3 py-2.5 text-right text-sm whitespace-nowrap text-slate-600">
+                <%= t(".statuses.usage", count: @usage.fetch(status.id, 0)) %>
+              </td>
+              <td class="w-10 py-2.5">
+                <%= row_menu(t(".actions", name: status.name)) do %>
+                  <%= row_menu_link t(".edit"), edit_management_issue_status_path(status) %>
+                  <%= row_menu_move_buttons move_management_issue_status_path(status),
+                        first: index.zero?, last: index == @statuses.size - 1 %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="issue-priorities">
+      <div class="mb-1 flex items-center justify-between gap-4">
+        <h2 class="text-sm font-semibold"><%= t(".priorities.heading") %></h2>
+        <%= link_to t(".priorities.new"), new_management_issue_priority_path, id: "new-issue-priority", class: "btn btn-secondary btn-sm" %>
+      </div>
+      <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
+      <table class="w-full">
+        <tbody>
+          <% @priorities.each_with_index do |priority, index| %>
+            <tr class="border-t border-slate-200">
+              <td class="py-2.5 pr-3">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span><%= priority.name %></span>
+                  <% if priority.selected_by_default? %>
+                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".priorities.default") %></span>
+                  <% end %>
+                </span>
+              </td>
+              <td class="w-10 py-2.5">
+                <%= row_menu(t(".actions", name: priority.name)) do %>
+                  <%= row_menu_link t(".edit"), edit_management_issue_priority_path(priority) %>
+                  <% unless priority.selected_by_default? %>
+                    <%= row_menu_button t(".priorities.make_default"), make_default_management_issue_priority_path(priority), method: :patch %>
+                  <% end %>
+                  <%= row_menu_move_buttons move_management_issue_priority_path(priority),
+                        first: index.zero?, last: index == @priorities.size - 1 %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>

@@ -54,7 +54,16 @@ ja:
       tenant_setting: "組織設定"
       files/setting: "ファイル管理の設定"
       files/node: "ファイル・フォルダ"
+      issue_status: "ステータス"
+      issue_priority: "優先度"
     attributes:
+      issue_status:
+        name: "名前"
+        category: "カテゴリ"
+        description: "説明"
+        used_by_new_projects: "新しいプロジェクトで使う"
+      issue_priority:
+        name: "名前"
       tenant:
         id: "テナントID"
         name: "テナント名"
@@ -136,6 +145,11 @@ ja:
       low: "低"
 
   enums:
+    issue_status:
+      category:
+        open: "未着手"
+        in_progress: "進行中"
+        closed: "完了"
     operator:
       status:
         invited: "招待中"
