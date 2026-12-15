@@ -202,6 +202,11 @@ module Files
       parent_id.nil?
     end
 
+    # マイドライブのルートは共有設定できない。共有するのは中のフォルダ・ファイル
+    def shareable?
+      !(root? && drive.personal?)
+    end
+
     # ancestor_ids はトリガが書くので、保存直後のインスタンスが持つ値は古い
     def ancestors
       ids = self.class.where(id: id).pick(:ancestor_ids)

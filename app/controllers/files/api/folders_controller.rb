@@ -32,7 +32,7 @@ module Files
           via_shared: breadcrumbs.size < ancestors.size ||
             (folder.drive.group_drive? && !privileged_mode? && access.outside_drive?(folder.drive)),
           can_edit: permission.editable?,
-          can_manage: permission.manageable?,
+          can_share: permission.manageable? && folder.shareable?,
           entries: entries.map { |node| entry_json(node, permissions[node]) },
         }
       end

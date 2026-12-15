@@ -57,6 +57,8 @@ module Files
 
       def set_node
         @node = Node.kept.find(params[:node_id])
+        raise ActiveRecord::RecordNotFound unless @node.shareable?
+
         permission = access.effective_permission(@node)
         raise ActiveRecord::RecordNotFound unless permission.readable?
         raise Forbidden unless permission.manageable?
