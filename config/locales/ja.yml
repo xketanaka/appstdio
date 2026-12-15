@@ -131,12 +131,14 @@ ja:
     everyone: "全員"
     project_root: "プロジェクト"
 
-  # テナントを作るときに入れる既定の選択肢（IssueStatus.setup! / IssuePriority.setup!）
   issue_statuses:
+    # 一覧でステータスの名前に添えるカテゴリのバッジ（ApplicationHelper#issue_status_category）
+    category_badge: "分類：%{category}"
+    # テナントを作るときに入れる既定の選択肢（IssueStatus.setup! / IssuePriority.setup!）
     defaults:
       not_started: "未着手"
-      in_progress: "処理中"
-      resolved: "処理済み"
+      in_progress: "対応中"
+      resolved: "対応済み"
       closed: "完了"
   issue_priorities:
     defaults:

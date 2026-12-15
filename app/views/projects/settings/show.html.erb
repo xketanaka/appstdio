@@ -21,7 +21,7 @@
       </div>
       <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
 
-      <table class="w-full">
+      <table class="w-full text-sm">
         <tbody>
           <% @project_statuses.each_with_index do |project_status, index| %>
             <% status = project_status.issue_status %>

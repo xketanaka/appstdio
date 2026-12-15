@@ -9,7 +9,7 @@
         <%= link_to t(".statuses.new"), new_management_issue_status_path, id: "new-issue-status", class: "btn btn-secondary btn-sm" %>
       </div>
       <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
-      <table class="w-full">
+      <table class="w-full text-sm">
         <tbody>
           <% @statuses.each_with_index do |status, index| %>
             <tr class="border-t border-slate-200">
@@ -47,7 +47,7 @@
         <%= link_to t(".priorities.new"), new_management_issue_priority_path, id: "new-issue-priority", class: "btn btn-secondary btn-sm" %>
       </div>
       <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
-      <table class="w-full">
+      <table class="w-full text-sm">
         <tbody>
           <% @priorities.each_with_index do |priority, index| %>
             <tr class="border-t border-slate-200">

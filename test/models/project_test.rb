@@ -132,10 +132,10 @@ class ProjectTest < ActiveSupport::TestCase
 
   describe "ステータスの一覧" do
     test "作ると、「新しいプロジェクトで使う」ステータスをプールの順に入れ、最初のものを初期ステータスにする" do
-      IssueStatus.find_by!(name: "処理済み").update!(used_by_new_projects: false)
+      IssueStatus.find_by!(name: "対応済み").update!(used_by_new_projects: false)
       project = create_project("新製品開発")
 
-      assert_equal %w[未着手 処理中 完了], project.project_statuses.map(&:name)
+      assert_equal %w[未着手 対応中 完了], project.project_statuses.map(&:name)
       assert_equal ["未着手"], project.project_statuses.select(&:initial?).map(&:name)
 
       project.save_with(name: "新製品開発2", label_names: [])
@@ -150,7 +150,7 @@ class ProjectTest < ActiveSupport::TestCase
       project.make_initial!(doing)
       assert_equal [doing], project.project_statuses.reload.select(&:initial?)
       assert project.remove_status(initial.reload)
-      assert_equal %w[処理中 処理済み 完了], project.project_statuses.reload.map(&:name)
+      assert_equal %w[対応中 対応済み 完了], project.project_statuses.reload.map(&:name)
     end
 
     test "プールに新しく作ったステータスは、一覧の最後に足す。作れなければ何も足さない" do
@@ -170,7 +170,7 @@ class ProjectTest < ActiveSupport::TestCase
       hold = IssueStatus.new(name: "保留", category: "in_progress")
       project.create_status(hold)
 
-      assert_not project.delete_status(IssueStatus.find_by!(name: "処理中")), "ほかのプロジェクトも使っている"
+      assert_not project.delete_status(IssueStatus.find_by!(name: "対応中")), "ほかのプロジェクトも使っている"
       assert project.delete_status(hold)
       assert_not IssueStatus.exists?(hold.id)
       assert_equal 4, other.project_statuses.count

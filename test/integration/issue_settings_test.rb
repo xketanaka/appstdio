@@ -36,7 +36,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
       assert_select "#side-pane a[aria-current=page]", text: "課題管理設定"
       cells = css_select("#issue-statuses tr").first.css("td").first(2).map { it.text.squish }
-      assert_equal ["未着手 未着手 新しいプロジェクトで使う", "2プロジェクトで使用"], cells
+      assert_equal ["未着手 分類：未着手 新しいプロジェクトで使う", "2プロジェクトで使用"], cells
       assert_select "#issue-priorities tr", text: /通常\s+既定/
     end
 
@@ -109,20 +109,20 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_select "#project-statuses tr", text: /未着手.*初期ステータス/m
 
       patch move_project_project_status_path(@project, project_status("完了")), params: { direction: "up" }
-      assert_equal %w[未着手 処理中 完了 処理済み], project_status_names
+      assert_equal %w[未着手 対応中 完了 対応済み], project_status_names
 
-      patch make_initial_project_project_status_path(@project, project_status("処理中"))
-      assert project_status("処理中").initial?
+      patch make_initial_project_project_status_path(@project, project_status("対応中"))
+      assert project_status("対応中").initial?
 
-      delete project_project_status_path(@project, project_status("処理中"))
+      delete project_project_status_path(@project, project_status("対応中"))
       assert_equal "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。", flash[:alert]
       delete project_project_status_path(@project, project_status("未着手"))
-      assert_equal %w[処理中 完了 処理済み], project_status_names
+      assert_equal %w[対応中 完了 対応済み], project_status_names
 
       get project_settings_path(@project)
       assert_select "#add-project-status option", text: "未着手（未着手）"
       post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
-      assert_equal %w[処理中 完了 処理済み 未着手], project_status_names
+      assert_equal %w[対応中 完了 対応済み 未着手], project_status_names
     end
 
     test "新しいステータスをプールに作って一覧に足し、このプロジェクトだけが使っている間は直せる" do
@@ -155,7 +155,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
       delete project_issue_status_path(@project, hold)
       assert_not in_tenant { IssueStatus.exists?(hold.id) }
-      assert_equal %w[未着手 処理中 処理済み 完了], project_status_names
+      assert_equal %w[未着手 対応中 対応済み 完了], project_status_names
     end
 
     test "メンバーは開けない" do

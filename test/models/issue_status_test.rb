@@ -15,7 +15,7 @@ class IssueStatusTest < ActiveSupport::TestCase
   end
 
   test "テナントを作ると、既定のステータスと優先度が入る" do
-    assert_equal [%w[未着手 open], %w[処理中 in_progress], %w[処理済み in_progress], %w[完了 closed]],
+    assert_equal [%w[未着手 open], %w[対応中 in_progress], %w[対応済み in_progress], %w[完了 closed]],
       IssueStatus.ordered.map { [it.name, it.category] }
     assert IssueStatus.all.all?(&:used_by_new_projects?)
     assert_equal %w[高 通常 低], IssuePriority.ordered.pluck(:name)
@@ -34,13 +34,13 @@ class IssueStatusTest < ActiveSupport::TestCase
     first, second = IssueStatus.ordered.first(2)
 
     second.move!("up")
-    assert_equal %w[処理中 未着手 処理済み 完了], IssueStatus.ordered.pluck(:name)
+    assert_equal %w[対応中 未着手 対応済み 完了], IssueStatus.ordered.pluck(:name)
 
-    IssueStatus.find_by!(name: "処理中").move!("up")
-    assert_equal %w[処理中 未着手 処理済み 完了], IssueStatus.ordered.pluck(:name)
+    IssueStatus.find_by!(name: "対応中").move!("up")
+    assert_equal %w[対応中 未着手 対応済み 完了], IssueStatus.ordered.pluck(:name)
 
     first.reload.move!("down")
-    assert_equal %w[処理中 処理済み 未着手 完了], IssueStatus.ordered.pluck(:name)
+    assert_equal %w[対応中 対応済み 未着手 完了], IssueStatus.ordered.pluck(:name)
   end
 
   test "使っているプロジェクトがそのプロジェクトだけかを判断する" do
@@ -59,7 +59,7 @@ class IssueStatusTest < ActiveSupport::TestCase
 
   test "プロジェクトが使っているステータスは消せない" do
     create_project("新製品開発")
-    status = IssueStatus.find_by!(name: "処理済み")
+    status = IssueStatus.find_by!(name: "対応済み")
 
     assert_not status.destroy
     assert IssueStatus.exists?(status.id)
