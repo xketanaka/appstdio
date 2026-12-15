@@ -247,10 +247,13 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 ```erb
 <%# layouts/management.html.erb %>
 <% content_for :pane_title, t("menus.management") %>
-<% content_for :pane_summary, t("management.menu.items.#{controller_name}") %>
+<% content_for :pane_summary, t("management.menu.items.#{menu_item}") %>
 <% content_for :pane do %><%= render "management/menu" %><% end %>
 <%= render template: "layouts/two_pane" %>
 ```
+
+開いているメニューの項目は `Management::BaseController#menu_item` が決める。ステータス・優先度の
+追加や編集の画面も「課題管理設定」の中として示すため、`controller_name` をそのまま使わない。
 
 ファイル画面は Vue.js のアプリなので、このレイアウトを使わず同じ枠を `app/javascript/files/App.vue` に
 自分で描いている。**枠の見た目を変えるときは両方を直すこと。**
