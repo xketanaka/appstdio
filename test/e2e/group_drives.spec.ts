@@ -26,9 +26,13 @@ test("グループ管理者が左ペインの「⋮」からグループドラ�
   await page.goto("/files")
   const sidePane = page.locator("#side-pane")
   await expect(sidePane.getByLabel("グループドライブの操作")).toHaveCount(0)
-  await sidePane.locator("summary", { hasText: "グループドライブ" }).click()
-  await sidePane.getByRole("link", { name: "営業部" }).click()
+  // 区分を開くとドライブが並び、そこから入るとパンくずは区分から始まる
+  await sidePane.getByRole("link", { name: "グループドライブ", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "グループドライブ" })).toBeVisible()
+  await expect(page.locator("summary", { hasText: "作成" })).toHaveCount(0)
+  await page.locator("#file-list").getByRole("link", { name: "営業部" }).click()
   await expect(page.getByRole("heading", { name: "営業部" })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "現在の場所" }).getByRole("link", { name: "グループドライブ" })).toBeVisible()
   await expect(sidePane.getByRole("link", { name: "営業部" })).toHaveAttribute("aria-current", "page")
 
   await page.locator("summary", { hasText: "作成" }).click()

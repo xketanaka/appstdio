@@ -11,15 +11,7 @@ module Files
         }
         folders = folders_under(roots.values.compact)
 
-        # 所属するグループ（下位のグループのメンバーは上位にも属する）のドライブ。特権モードではすべてのグループ。
-        # 部署は使うにしたものだけ。プロジェクトのドライブは、プロジェクト機能を利用していれば、初めて出すときに作る
-        kinds = current_tenant.setting.projects_enabled? ? %w[department project] : %w[department]
-        groups = Group.active.where(kind: kinds)
-        groups = groups.where(id: access.belonging_group_ids) unless privileged_mode?
-        groups.project.where.not(id: Drive.where.not(group_id: nil).select(:group_id)).find_each { Drive.group_root(it) }
-        group_roots = Node.where(parent_id: nil)
-          .joins(:drive).merge(Drive.group_drive.where(disabled_at: nil, group_id: groups.select(:id)))
-          .includes(drive: :group).to_a
+        group_roots = listed_group_roots
         with_children = Node.kept.folder.where(parent_id: group_roots.map(&:id)).distinct.pluck(:parent_id).to_set
         roots_by_group = group_roots.index_by { it.drive.group_id }
         drive_entries = ->(kind) do

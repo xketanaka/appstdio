@@ -8,11 +8,11 @@ import TreeFolderItem from "./TreeFolderItem.vue"
 import { useDropTargets } from "../dnd"
 
 // rootId は、そのドライブのルート（落とし先にできる）。マイドライブは初めて開くまで無い。
-// drives は、グループドライブ・プロジェクトドライブの区分に並べるドライブのルート。区分そのものは開く画面を持たない。
+// drives は、グループドライブ・プロジェクトドライブの区分に並べるドライブのルート。区分を開くとドライブの一覧を出す。
 // manageable なら、区分の「⋮」から使うグループを設定できる（ドライブが1つも無くても区分を出す）
 type Section
   = | { key: SectionKey, to: { name: string }, folders?: TreeFolder[], rootId?: number }
-    | { key: SectionKey, drives: TreeFolder[], manageable: boolean }
+    | { key: SectionKey, to: { name: string }, drives: TreeFolder[], manageable: boolean }
 
 const sections = computed<Section[]>(() => [
   {
@@ -26,7 +26,7 @@ const sections = computed<Section[]>(() => [
   },
   ...(["group_drives", "project_drives"] as const)
     .map((key) => ({
-      key, drives: state.tree?.[key] ?? [],
+      key, to: { name: key }, drives: state.tree?.[key] ?? [],
       manageable: key === "group_drives" && (state.tree?.can_manage_group_drives ?? false),
     }))
     .filter((section) => section.drives.length > 0 || section.manageable),
@@ -70,7 +70,7 @@ const openGroupDriveSettings = (event: Event) => {
         >
           <summary
             class="nav-item cursor-pointer list-none pl-2.5 [&::-webkit-details-marker]:hidden"
-            :class="{ 'pr-10': section.manageable }"
+            :class="{ 'pr-10': section.manageable, 'nav-item-current': current(section.key) }"
           >
             <svg
               viewBox="0 0 24 24"
@@ -80,7 +80,13 @@ const openGroupDriveSettings = (event: Event) => {
             >
               <path d="M8 4l10 8-10 8V4Z" />
             </svg>
-            <span class="truncate">{{ t(`sections.${section.key}`) }}</span>
+            <RouterLink
+              :to="section.to"
+              :aria-current="current(section.key) ? 'page' : undefined"
+              class="truncate"
+            >
+              {{ t(`sections.${section.key}`) }}
+            </RouterLink>
           </summary>
 
           <TreeFolderItem

@@ -73,6 +73,8 @@ Rails.application.routes.draw do
       get "my_drive" => "app#show", as: :my_drive
       get "folders/:id" => "app#show", as: :folder
       get "shared" => "app#show", as: :shared_items
+      get "group_drives" => "app#show", as: :group_drives
+      get "project_drives" => "app#show", as: :project_drives
       get "trash" => "app#show", as: :trash
       get "search" => "app#show", as: :search
 
@@ -82,6 +84,7 @@ Rails.application.routes.draw do
         get "tree/children" => "trees#children"
         get "drives/shared" => "folders#show", defaults: { drive: "shared" }
         get "drives/mine" => "folders#show", defaults: { drive: "personal" }
+        get "drives/:section" => "drive_sections#show", as: :drive_section, constraints: { section: /group_drives|project_drives/ }
         get "folders/:id" => "folders#show", as: :folder
         post "folders" => "folders#create", as: :folders
         resources :nodes, only: [] do

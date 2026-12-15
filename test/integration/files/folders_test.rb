@@ -206,6 +206,60 @@ class FilesFoldersTest < FilesIntegrationTest
     end
   end
 
+  describe "グループドライブ・プロジェクトドライブの区分" do
+    setup do
+      TenantContext.switch(tenant: @tenant) do
+        sales = Group.create!(tenant: @tenant, name: "営業部")
+        sales1 = Group.create!(tenant: @tenant, parent: sales, name: "営業1課")
+        GroupMember.create!(tenant: @tenant, group: sales1, tenant_user: @member)
+        @sales_root = Files::Drive.group_root(sales)
+        @sales1_root = Files::Drive.group_root(sales1)
+        @general_root = Files::Drive.group_root(Group.create!(tenant: @tenant, name: "総務部"))
+        @estimate = node(:folder, "見積", @sales_root)
+      end
+    end
+
+    test "左ペインと同じドライブを、グループの名前のフォルダとして並べる" do
+      login(@member_user)
+      get files_api_drive_section_path("group_drives")
+
+      assert_response :success
+      assert_equal [[@sales_root.id, "営業部"], [@sales1_root.id, "営業1課"]], json["entries"].map { it.values_at("id", "name") }
+      assert json["entries"].all? { it["kind"] == "folder" && it["readable"] }
+
+      get files_api_drive_section_path("project_drives")
+      assert_equal [], json["entries"]
+    end
+
+    test "特権モードでは、所属していないグループのドライブも並べる" do
+      login(@owner_user)
+      get files_api_drive_section_path("group_drives")
+      assert_equal [], json["entries"]
+
+      post files_api_privileged_mode_path
+      get files_api_drive_section_path("group_drives")
+      assert_equal %w[営業部 営業1課 総務部], json["entries"].pluck("name")
+    end
+
+    test "ドライブの中を開くと、区分がグループドライブになる" do
+      login(@member_user)
+      get files_api_folder_path(@estimate)
+
+      assert_equal "group_drives", json["section"]
+      assert_not json["via_shared"]
+      assert_equal [{ "id" => @sales_root.id, "label" => "営業部" }], json["breadcrumbs"]
+    end
+
+    test "区分から検索すると、並べたドライブの中だけを探す" do
+      TenantContext.switch(tenant: @tenant) { node(:folder, "見積の控え", @general_root) }
+      login(@member_user)
+      get files_api_search_path, params: { q: "見積", in: "group_drives" }
+
+      assert_equal({ "in" => "group_drives", "label" => "グループドライブ" }, json["origin"])
+      assert_equal ["見積"], json["entries"].pluck("name")
+    end
+  end
+
   describe "共有されたアイテム" do
     test "親が見えず自分に共有されたものを並べる" do
       TenantContext.switch(tenant: @tenant) { grant(@review, @member, :viewer) }

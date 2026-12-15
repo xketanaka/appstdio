@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router"
+import DriveSectionPage from "./pages/DriveSectionPage.vue"
 import FolderPage from "./pages/FolderPage.vue"
 import SearchPage from "./pages/SearchPage.vue"
 import SharedItemsPage from "./pages/SharedItemsPage.vue"
@@ -12,6 +13,8 @@ export const router = createRouter({
     { path: "/files/my_drive", name: "my_drive", component: FolderPage, props: { source: { drive: "mine" } } },
     { path: "/files/folders/:id", name: "folder", component: FolderPage, props: (route) => ({ source: { id: route.params.id } }) },
     { path: "/files/shared", name: "shared_with_me", component: SharedItemsPage },
+    { path: "/files/group_drives", name: "group_drives", component: DriveSectionPage, props: { section: "group_drives" } },
+    { path: "/files/project_drives", name: "project_drives", component: DriveSectionPage, props: { section: "project_drives" } },
     { path: "/files/trash", name: "trash", component: TrashPage },
     { path: "/files/search", name: "search", component: SearchPage },
   ],

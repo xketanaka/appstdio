@@ -34,6 +34,8 @@ ja:
     # API が検索を始めた場所の名前として返す（Files::Api::SearchesController）
     sections:
       shared_with_me: "共有されたアイテム"
+      group_drives: "グループドライブ"
+      project_drives: "プロジェクトドライブ"
       trash: "ゴミ箱"
     app:
       show:

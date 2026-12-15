@@ -224,6 +224,8 @@ ja:
       failed: "移動できませんでした。時間をおいてもう一度お試しください"
     shared_items:
       empty: "共有されたアイテムはありません"
+    drive_section:
+      empty: "使えるドライブはありません"
     upload:
       title: "アップロード"
       summary: "%{done}/%{total}件 完了"
