@@ -1,5 +1,5 @@
 module Ops
-  # テナントの一覧と詳細、停止・再開。停止中のテナントの利用者側での扱いは doc/operators.md の「停止中のテナント」
+  # テナントの一覧・追加・詳細、停止・再開。停止中のテナントの利用者側での扱いは doc/operators.md の「停止中のテナント」
   class TenantsController < BaseController
     def index
       @tenants = with_members_count(Tenant.all).order(:name)
@@ -7,6 +7,22 @@ module Ops
 
     def show
       @tenant = with_members_count(Tenant.includes(:suspended_by)).find(params[:id])
+    end
+
+    def new
+      @tenant = Tenant.new
+    end
+
+    def create
+      attributes = params.expect(tenant: [:name, :owner_email, :owner_display_name])
+      @tenant = Tenant.setup_with_owner(name: attributes[:name], owner_email: attributes[:owner_email].to_s,
+        owner_display_name: attributes[:owner_display_name])
+
+      if @tenant.persisted?
+        redirect_to ops_tenant_path(@tenant), notice: t(".done", email: attributes[:owner_email])
+      else
+        render :new, status: :unprocessable_entity
+      end
     end
 
     def confirm_suspend
