@@ -73,10 +73,10 @@ class TenantUser < ApplicationRecord
   end
 
   # まだ使える招待の URL。招待されたテナントに切り替えた中で呼ぶ。招待中で、最後に送った招待の URL のものだけ
-  # （再送すると前の URL は使えない）。期限は、パスワードを決める URL（一度もログインしていない人）にだけ効かせる。
-  # 他の人は組織の選択から参加するので、URL はログインへの案内にしか使わない
+  # （再送すると前の URL は使えない）。停止中のテナントの招待は使えない。期限は、パスワードを決める URL
+  # （一度もログインしていない人）にだけ効かせる。他の人は組織の選択から参加するので、URL はログインへの案内にしか使わない
   def self.find_acceptable_invitation(id, sent_at)
-    tenant_user = invited.includes(:user, :tenant).find_by(id:)
+    tenant_user = invited.joins(:tenant).merge(Tenant.active).includes(:user, :tenant).find_by(id:)
     return unless tenant_user&.invitation_sent_at&.iso8601(6) == sent_at
 
     tenant_user if !tenant_user.user.never_signed_in? || tenant_user.invitation_expires_at.future?
@@ -89,12 +89,13 @@ class TenantUser < ApplicationRecord
 
   # 招待メールを送る（再送も同じ）。送った日時を今にするので、前に送った URL は使えなくなる。
   # 一度もログインしていない人にはパスワードを決める URL を、他の人にはログインの URL を書く。
-  # メールは後で送る。送るジョブはテナントの外で動くので、レコードではなく値で渡す
+  # メールは後で送る。送るジョブはテナントの外で動くので、レコードではなく値で渡す。
+  # by は招待した所属。運営者画面がテナントを作って最初のオーナーを招待するときは nil で、招待した人を書かない
   def send_invitation!(by:)
     update!(invitation_sent_at: Time.current)
     token = INVITATION_VERIFIER.generate([tenant_id, id, invitation_sent_at.iso8601(6)]) if user.never_signed_in?
     InvitationMailer.invitation(to: user.email, tenant_name: tenant.name, title_label: tenant.setting.title_label,
-      inviter_name: by.display_name, token:, expires_at: (invitation_expires_at if token)).deliver_later
+      inviter_name: by&.display_name, token:, expires_at: (invitation_expires_at if token)).deliver_later
   end
 
   # 組織の選択で、招待されたテナントを選んで参加する。招待されたテナントに切り替えた中で呼ぶ

@@ -164,6 +164,7 @@ ja:
     invitation:
       subject: "%{target} に招待されました"
       body: "%{inviter}さんから、%{target} に招待されました。"
+      body_without_inviter: "%{target} に招待されました。"
       target: "%{platform}(%{tenant})"
       target_with_system: "%{platform}: %{system}(%{tenant})"
       new_account: "次の URL を開いて、パスワードを決めてください。決めると参加できます。"
@@ -713,7 +714,43 @@ ja:
       index:
         title: "テナント一覧"
         heading: "テナント一覧"
+        new: "テナントを追加"
         members_count: "所属ユーザ数"
+      new:
+        title: "テナントの追加 - テナント"
+        heading: "テナント"
+        detail: "テナントの追加"
+        owner: "最初のオーナー"
+        owner_note: "作ったばかりのテナントには誰もいないので、テナントを管理するオーナーを1人招待します。招待中として加わり、招待メールを送ります。ほかの利用者は、このオーナーが利用者管理から加えます。"
+        submit: "追加して招待メールを送る"
+        cancel: "キャンセル"
+      create:
+        done: "テナントを追加し、%{email} に招待メールを送りました。"
+      show:
+        title: "%{name} - テナント"
+        heading: "テナント"
+        back: "テナントの一覧へ戻る"
+        members_count: "所属ユーザ数"
+        suspend: "停止"
+        suspension:
+          status: "このテナントは %{time} から停止中です。"
+          by: "（停止した運営者: %{name}）"
+          resume: "再開する"
+      confirm_suspend:
+        title: "%{name}の停止 - テナント"
+        heading: "テナント"
+        detail: "テナントの停止"
+        message: "「%{name}」を停止します。"
+        notes:
+          login: "管理者を含め、所属している利用者は誰もこのテナントに入れなくなります。組織の選択にも出ません。入っている人も、次の操作から組織の選択に戻ります。"
+          data: "データは消しません。"
+          resume: "あとで再開すると、元のとおり使えるようになります。"
+        submit: "停止する"
+        cancel: "キャンセル"
+      suspend:
+        done: "停止しました。"
+      resume:
+        done: "再開しました。"
 
   partial:
     drawer:

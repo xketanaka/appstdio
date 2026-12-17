@@ -66,7 +66,7 @@ Web リクエストでは `TenantContextFilter`（`ApplicationController` に in
 取り消しは `structure.sql` に残らず、取り消しで守れない）。
 
 リクエストでは `TenantContextFilter` が、セッションのテナントを先に `app.tenant_id` に設定してから
-自分の所属行を探し、見つからなければ（所属していない・有効でない）テナントの設定を外す。
+自分の所属行を探し、見つからなければ（所属していない・所属かテナントが有効でない）テナントの設定を外す。
 
 設定は DB 接続に書くので、`TenantContextFilter` はリクエストの間ずっと1つの接続を握る
 （`ApplicationRecord.with_connection` で包む）。Rails 7.2 以降は、接続を握っていないと
@@ -87,11 +87,11 @@ end
 
 ### 所属の有効性は入口でだけ判定する
 
-`tenant_users.status` を見るのは `TenantContextFilter` とテナント選択の2箇所だけ。
-`current_tenant_user` が存在する時点でその所属は `active` なので、**個別機能の中で
-status を再確認しない**。
+`tenant_users.status` と `tenants.status` を見るのは、`TenantContextFilter`・テナント選択・
+招待の URL を開く画面の3箇所だけ。`current_tenant_user` が存在する時点で、その所属とテナントは
+`active` なので、**個別機能の中で status を再確認しない**。
 
-この前提は `test/integration/login_flow_test.rb` と
+この前提は `test/integration/login_flow_test.rb`・`test/integration/invitations_test.rb`・
 `test/controllers/tenant_context_filter_test.rb` で担保している。
 
 将来ジョブなどで「ユーザの代理で動く」処理を追加するときは、そこにも同じ判定が要る。

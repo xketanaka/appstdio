@@ -104,6 +104,35 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /所属しているテナントがありません/
   end
 
+  test "停止中のテナントは選択肢に出ず、選べない" do
+    join(@other_tenant, display_name: "Bさん")
+    @other_tenant.update!(status: :suspended)
+
+    post login_path, params: { email: @user.email, password: PASSWORD }
+    follow_redirect!
+    # 選べるのが1つだけになるので、選択を挟まずに入る
+    assert_redirected_to top_page_path
+
+    get select_tenant_path
+    assert_select "#tenant-list li", 1
+    assert_select "#tenant-list", text: /テナントB/, count: 0
+
+    post select_tenant_path, params: { tenant_id: @other_tenant.id }
+    assert_response :unprocessable_entity
+  end
+
+  test "入っているテナントが停止されると、次の操作から組織の選択に戻る" do
+    login(@user)
+    get top_page_path
+    assert_response :success
+
+    @tenant.update!(status: :suspended)
+    get top_page_path
+    assert_redirected_to select_tenant_path
+    follow_redirect!
+    assert_select "#tenant-list li", 0
+  end
+
   test "ログイン前に見ようとしたページへ戻る" do
     join(@other_tenant, display_name: "Bさん")
 
