@@ -5,11 +5,11 @@ module Management
     before_action :set_priority, except: [:new, :create]
 
     def new
-      @priority = IssuePriority.new
+      @priority = Issues::Priority.new
     end
 
     def create
-      @priority = IssuePriority.new(tenant: current_tenant, **priority_params).place_last
+      @priority = Issues::Priority.new(tenant: current_tenant, **priority_params).place_last
 
       if @priority.save
         redirect_to management_issue_settings_path, notice: t("messages.saved")
@@ -54,11 +54,11 @@ module Management
     private
 
     def set_priority
-      @priority = IssuePriority.find(params[:id])
+      @priority = Issues::Priority.find(params[:id])
     end
 
     def priority_params
-      params.expect(issue_priority: [:name, :used_by_new_projects])
+      params.expect(issues_priority: [:name, :used_by_new_projects])
     end
   end
 end

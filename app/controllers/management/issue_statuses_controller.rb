@@ -5,11 +5,11 @@ module Management
     before_action :set_status, except: [:new, :create]
 
     def new
-      @status = IssueStatus.new(category: "open")
+      @status = Issues::Status.new(category: "open")
     end
 
     def create
-      @status = IssueStatus.new(tenant: current_tenant, **status_params).place_last
+      @status = Issues::Status.new(tenant: current_tenant, **status_params).place_last
 
       if @status.save
         redirect_to management_issue_settings_path, notice: t("messages.saved")
@@ -46,11 +46,11 @@ module Management
     private
 
     def set_status
-      @status = IssueStatus.find(params[:id])
+      @status = Issues::Status.find(params[:id])
     end
 
     def status_params
-      params.expect(issue_status: [:name, :category, :description, :used_by_new_projects])
+      params.expect(issues_status: [:name, :category, :description, :used_by_new_projects])
     end
   end
 end

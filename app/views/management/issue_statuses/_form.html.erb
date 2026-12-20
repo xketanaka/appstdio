@@ -8,12 +8,12 @@
   </div>
 
   <fieldset class="mb-5">
-    <legend class="mb-2 text-sm font-semibold"><%= IssueStatus.human_attribute_name(:category) %></legend>
+    <legend class="mb-2 text-sm font-semibold"><%= Issues::Status.human_attribute_name(:category) %></legend>
     <div class="flex flex-wrap gap-x-6 gap-y-2">
-      <% IssueStatus.categories.each_key do |category| %>
+      <% Issues::Status.categories.each_key do |category| %>
         <label class="flex items-center gap-2 text-sm">
           <%= f.radio_button :category, category %>
-          <%= t("enums.issue_status.category.#{category}") %>
+          <%= t("enums.issues/status.category.#{category}") %>
         </label>
       <% end %>
     </div>
@@ -30,7 +30,7 @@
     <label class="flex items-start gap-3 text-sm">
       <%= f.check_box :used_by_new_projects, class: "mt-1" %>
       <span>
-        <span class="block"><%= IssueStatus.human_attribute_name(:used_by_new_projects) %></span>
+        <span class="block"><%= Issues::Status.human_attribute_name(:used_by_new_projects) %></span>
         <span class="block text-xs text-slate-500"><%= t(".hints.used_by_new_projects") %></span>
       </span>
     </label>

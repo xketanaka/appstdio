@@ -4,8 +4,8 @@ class Project < ApplicationRecord
   belongs_to :tenant
   belongs_to :group
   has_many :visits, class_name: "ProjectVisit"
-  has_many :project_statuses, -> { ordered }, inverse_of: :project
-  has_many :project_priorities, -> { ordered }, inverse_of: :project
+  has_many :project_statuses, -> { ordered }, class_name: "Issues::ProjectStatus", inverse_of: :project
+  has_many :project_priorities, -> { ordered }, class_name: "Issues::ProjectPriority", inverse_of: :project
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -52,8 +52,8 @@ class Project < ApplicationRecord
       end
       save!
       if creating
-        IssueStatus.where(used_by_new_projects: true).ordered.each { add_status!(it) }
-        priorities = IssuePriority.where(used_by_new_projects: true).ordered.to_a
+        Issues::Status.where(used_by_new_projects: true).ordered.each { add_status!(it) }
+        priorities = Issues::Priority.where(used_by_new_projects: true).ordered.to_a
         default = priorities.find(&:selected_by_default?) || priorities.first
         priorities.each { add_priority!(it, default: it == default) }
       end
@@ -63,18 +63,18 @@ class Project < ApplicationRecord
   end
 
   # ステータスの一覧の最後に足す。初期ステータスがまだ無ければ、足したものを初期ステータスにする
-  def add_status!(issue_status)
-    project_statuses.new(tenant:, issue_status:, initial: !project_statuses.exists?(initial: true)).place_last.save!
+  def add_status!(status)
+    project_statuses.new(tenant:, status:, initial: !project_statuses.exists?(initial: true)).place_last.save!
   end
 
   # プールに新しいステータスを作り、この一覧に足す。作れなければ false（誤りはステータスに残る）
-  def create_status(issue_status)
-    issue_status.tenant = tenant
-    issue_status.place_last
+  def create_status(status)
+    status.tenant = tenant
+    status.place_last
     transaction do
-      raise ActiveRecord::Rollback unless issue_status.save
+      raise ActiveRecord::Rollback unless status.save
 
-      add_status!(issue_status)
+      add_status!(status)
       true
     end
   end
@@ -96,20 +96,20 @@ class Project < ApplicationRecord
   end
 
   # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。消せなければ false
-  def delete_status(issue_status)
-    project_status = project_statuses.find_by!(issue_status:)
-    return false if project_status.initial? || !issue_status.used_only_by?(self)
+  def delete_status(status)
+    project_status = project_statuses.find_by!(status:)
+    return false if project_status.initial? || !status.used_only_by?(self)
 
     transaction do
       project_status.destroy!
-      issue_status.destroy!
+      status.destroy!
     end
     true
   end
 
   # 優先度の一覧の最後に足す。既定がまだ無ければ、足したものを既定にする
-  def add_priority!(issue_priority, default: !project_priorities.exists?(selected_by_default: true))
-    project_priorities.new(tenant:, issue_priority:, selected_by_default: default).place_last.save!
+  def add_priority!(priority, default: !project_priorities.exists?(selected_by_default: true))
+    project_priorities.new(tenant:, priority:, selected_by_default: default).place_last.save!
   end
 
   # 既定の優先度を替える。既定はプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す

@@ -23,15 +23,15 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
   def in_tenant(&) = TenantContext.switch(tenant: @tenant, &)
 
-  def status(name) = in_tenant { IssueStatus.find_by!(name:) }
+  def status(name) = in_tenant { Issues::Status.find_by!(name:) }
 
-  def project_status(name) = in_tenant { @project.project_statuses.joins(:issue_status).find_by!(issue_statuses: { name: }) }
+  def project_status(name) = in_tenant { @project.project_statuses.joins(:status).find_by!(issues_statuses: { name: }) }
 
   def project_status_names = in_tenant { @project.project_statuses.reload.map(&:name) }
 
-  def priority(name) = in_tenant { IssuePriority.find_by!(name:) }
+  def priority(name) = in_tenant { Issues::Priority.find_by!(name:) }
 
-  def project_priority(name) = in_tenant { @project.project_priorities.joins(:issue_priority).find_by!(issue_priorities: { name: }) }
+  def project_priority(name) = in_tenant { @project.project_priorities.joins(:priority).find_by!(issues_priorities: { name: }) }
 
   def project_priority_names = in_tenant { @project.project_priorities.reload.map(&:name) }
 
@@ -50,30 +50,30 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
     test "ステータスを足し、カテゴリも直せる。使われていないものだけ消せる" do
       login(@admin)
       post management_issue_statuses_path,
-        params: { issue_status: { name: "保留", category: "in_progress", description: "外部の返事待ち", used_by_new_projects: "0" } }
+        params: { issues_status: { name: "保留", category: "in_progress", description: "外部の返事待ち", used_by_new_projects: "0" } }
       assert_redirected_to management_issue_settings_path
       hold = status("保留")
       assert_equal %w[in_progress 外部の返事待ち], [hold.category, hold.description]
-      assert_equal "保留", in_tenant { IssueStatus.ordered.last.name }
+      assert_equal "保留", in_tenant { Issues::Status.ordered.last.name }
 
-      patch management_issue_status_path(hold), params: { issue_status: { category: "open" } }
+      patch management_issue_status_path(hold), params: { issues_status: { category: "open" } }
       assert_equal "open", status("保留").category
 
       get edit_management_issue_status_path(hold)
       assert_select "#destroy-issue-status"
       delete management_issue_status_path(hold)
-      assert_not in_tenant { IssueStatus.exists?(hold.id) }
+      assert_not in_tenant { Issues::Status.exists?(hold.id) }
 
       get edit_management_issue_status_path(status("完了"))
       assert_select "#destroy-issue-status", count: 0
       delete management_issue_status_path(status("完了"))
       assert_redirected_to edit_management_issue_status_path(status("完了"))
-      assert in_tenant { IssueStatus.exists?(name: "完了") }
+      assert in_tenant { Issues::Status.exists?(name: "完了") }
     end
 
     test "名前が重なると 422 で出し直す" do
       login(@admin)
-      post management_issue_statuses_path, params: { issue_status: { name: "完了", category: "closed" } }
+      post management_issue_statuses_path, params: { issues_status: { name: "完了", category: "closed" } }
 
       assert_response :unprocessable_entity
       assert_select "[role=alert]", text: /名前/
@@ -85,7 +85,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       normal = priority("通常")
 
       patch move_management_issue_priority_path(low), params: { direction: "up" }
-      assert_equal %w[高 低 通常], in_tenant { IssuePriority.ordered.pluck(:name) }
+      assert_equal %w[高 低 通常], in_tenant { Issues::Priority.ordered.pluck(:name) }
 
       delete management_issue_priority_path(normal)
       assert_response :not_found
@@ -96,15 +96,15 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_select "#destroy-issue-priority", count: 0
       delete management_issue_priority_path(normal)
       assert_redirected_to edit_management_issue_priority_path(normal)
-      assert in_tenant { IssuePriority.exists?(normal.id) }
+      assert in_tenant { Issues::Priority.exists?(normal.id) }
 
-      post management_issue_priorities_path, params: { issue_priority: { name: "至急", used_by_new_projects: "0" } }
+      post management_issue_priorities_path, params: { issues_priority: { name: "至急", used_by_new_projects: "0" } }
       urgent = priority("至急")
       assert_not urgent.used_by_new_projects?
       get edit_management_issue_priority_path(urgent)
       assert_select "#destroy-issue-priority"
       delete management_issue_priority_path(urgent)
-      assert_not in_tenant { IssuePriority.exists?(urgent.id) }
+      assert_not in_tenant { Issues::Priority.exists?(urgent.id) }
     end
 
     test "テナントの管理者だけが開け、プロジェクト機能を利用しないあいだは開けない" do
@@ -140,7 +140,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       get project_settings_path(@project)
       assert_select "#add-status-dialog option", text: "未着手（未着手）"
       assert_select "#add-status-mode-existing[checked]"
-      post project_project_statuses_path(@project), params: { mode: "existing", issue_status_id: status("未着手").id }
+      post project_project_statuses_path(@project), params: { mode: "existing", status_id: status("未着手").id }
       assert_equal %w[対応中 完了 対応済み 未着手], project_status_names
     end
 
@@ -155,25 +155,25 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
     test "新しいステータスを登録できなければ、入力と誤りをダイアログに残して開いたまま出し直す" do
       login(@sato)
-      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "完了", category: "closed" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issues_status: { name: "完了", category: "closed" } }
 
       assert_response :unprocessable_entity
       assert_select "#add-status-dialog[data-show-on-load]" do
         assert_select "[role=alert]", text: /名前/
         assert_select "#add-status-mode-new[checked]"
-        assert_select "input[name='issue_status[name]'][value=?]", "完了"
+        assert_select "input[name='issues_status[name]'][value=?]", "完了"
       end
       assert_equal %w[未着手 対応中 対応済み 完了], project_status_names
     end
 
     test "新しいステータスをプールに作って一覧に足し、このプロジェクトだけが使っている間は直せる" do
       login(@sato)
-      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "in_progress" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issues_status: { name: "保留", category: "in_progress" } }
       assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
       hold = status("保留")
       assert_equal "保留", project_status_names.last
 
-      patch project_issue_status_path(@project, hold), params: { issue_status: { name: "保留中", category: "closed" } }
+      patch project_issue_status_path(@project, hold), params: { issues_status: { name: "保留中", category: "closed" } }
       hold = in_tenant { hold.reload }
       assert_equal %w[保留中 in_progress], [hold.name, hold.category], "カテゴリは変えられない"
 
@@ -182,7 +182,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
       assert_equal "ほかのプロジェクトでも使っているステータスは編集できません。テナントの管理者に依頼してください。", flash[:alert],
         "ほかのプロジェクトも使い始めたら、テナントの管理者だけが直せる"
-      patch project_issue_status_path(@project, hold), params: { issue_status: { name: "保留2" } }
+      patch project_issue_status_path(@project, hold), params: { issues_status: { name: "保留2" } }
       assert_equal "保留中", status("保留中").name
     end
 
@@ -198,17 +198,17 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       get edit_project_issue_status_path(@project, status("完了"))
       assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
 
-      get edit_project_issue_status_path(@project, in_tenant { IssueStatus.create!(tenant: @tenant, name: "保留", category: "open", position: 9) })
+      get edit_project_issue_status_path(@project, in_tenant { Issues::Status.create!(tenant: @tenant, name: "保留", category: "open", position: 9) })
       assert_response :not_found, "一覧に無いステータスは開けない"
     end
 
     test "このプロジェクトだけが使っているステータスは、プールから消せる" do
       login(@sato)
-      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "in_progress" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issues_status: { name: "保留", category: "in_progress" } }
       hold = status("保留")
 
       delete project_issue_status_path(@project, hold)
-      assert_not in_tenant { IssueStatus.exists?(hold.id) }
+      assert_not in_tenant { Issues::Status.exists?(hold.id) }
       assert_equal %w[未着手 対応中 対応済み 完了], project_status_names
     end
 
@@ -216,9 +216,9 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       login(@yamada)
       get project_settings_path(@project)
       assert_response :not_found
-      post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
+      post project_project_statuses_path(@project), params: { status_id: status("未着手").id }
       assert_response :not_found
-      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "open" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issues_status: { name: "保留", category: "open" } }
       assert_response :not_found
       patch make_default_project_project_priority_path(@project, project_priority("高"))
       assert_response :not_found
@@ -246,7 +246,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
       get project_settings_path(@project)
       assert_select "#add-priority-dialog option", text: "通常"
-      post project_project_priorities_path(@project), params: { issue_priority_id: priority("通常").id }
+      post project_project_priorities_path(@project), params: { priority_id: priority("通常").id }
       assert_equal %w[高 低 通常], project_priority_names
     end
 

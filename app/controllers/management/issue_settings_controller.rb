@@ -4,10 +4,10 @@ module Management
     before_action :projects_enabled_required
 
     def show
-      @statuses = IssueStatus.ordered.to_a
-      @status_usage = ProjectStatus.group(:issue_status_id).count
-      @priorities = IssuePriority.ordered.to_a
-      @priority_usage = ProjectPriority.group(:issue_priority_id).count
+      @statuses = Issues::Status.ordered.to_a
+      @status_usage = Issues::ProjectStatus.group(:status_id).count
+      @priorities = Issues::Priority.ordered.to_a
+      @priority_usage = Issues::ProjectPriority.group(:priority_id).count
     end
   end
 end

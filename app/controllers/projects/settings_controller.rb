@@ -10,7 +10,7 @@ module Projects
     layout "project"
 
     def show
-      @issue_settings = Project::IssueSettings.new(@project)
+      @issue_settings = Issues::ProjectSettings.new(@project)
     end
 
     def update
@@ -19,7 +19,7 @@ module Projects
       if @project.update_settings(visibility: settings[:visibility].to_s, drive_enabled:)
         redirect_to project_settings_path(@project), notice: t("messages.saved")
       else
-        @issue_settings = Project::IssueSettings.new(@project)
+        @issue_settings = Issues::ProjectSettings.new(@project)
         render :show, status: :unprocessable_entity
       end
     end

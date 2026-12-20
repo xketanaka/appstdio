@@ -23,8 +23,8 @@ class Tenant < ApplicationRecord
         Group.create!(tenant: tenant, kind: :everyone, name: I18n.t("groups.everyone"))
         TenantSetting.create!(tenant: tenant)
         Files::Setting.create!(tenant: tenant, enabled: true)
-        IssueStatus.setup!(tenant)
-        IssuePriority.setup!(tenant)
+        Issues::Status.setup!(tenant)
+        Issues::Priority.setup!(tenant)
       end
       tenant
     end

@@ -13,7 +13,7 @@ module Projects
     end
 
     def update
-      if @status.update(params.expect(issue_status: [:name, :description]))
+      if @status.update(params.expect(issues_status: [:name, :description]))
         redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.saved")
       else
         render :edit, status: :unprocessable_entity
@@ -33,7 +33,7 @@ module Projects
     # 一覧に無いものは 404。ほかのプロジェクトも使っているものは、設定の画面に戻して理由を知らせる
     # （行のメニューには、直せないものの「編集」も出しているため）
     def set_status
-      @status = IssueStatus.where(id: @project.project_statuses.select(:issue_status_id)).find(params[:id])
+      @status = Issues::Status.where(id: @project.project_statuses.select(:status_id)).find(params[:id])
       return if @status.used_only_by?(@project)
 
       redirect_to project_settings_path(@project, anchor: "project-statuses"), alert: t("projects.issue_statuses.shared")

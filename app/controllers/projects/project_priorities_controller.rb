@@ -8,7 +8,7 @@ module Projects
     before_action :set_project_priority, except: :create
 
     def create
-      priority = IssuePriority.where.not(id: @project.project_priorities.select(:issue_priority_id)).find(params[:issue_priority_id])
+      priority = Issues::Priority.where.not(id: @project.project_priorities.select(:priority_id)).find(params[:priority_id])
       @project.add_priority!(priority)
       redirect_to project_settings_path(@project, anchor: "project-priorities"), notice: t("messages.saved")
     end

@@ -27,7 +27,7 @@
       <table class="w-full text-sm">
         <tbody>
           <% settings.project_statuses.each_with_index do |project_status, index| %>
-            <% status = project_status.issue_status %>
+            <% status = project_status.status %>
             <tr class="border-t border-slate-100">
               <td class="py-2.5 pr-3">
                 <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -91,27 +91,27 @@
 
           <% if settings.available_statuses.any? %>
             <div class="hidden group-has-[#add-status-mode-existing:checked]/add:block">
-              <%= label_tag :issue_status_id, IssueStatus.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
-              <%= select_tag :issue_status_id,
-                    options_for_select(settings.available_statuses.map { [t(".statuses.option", name: it.name, category: t("enums.issue_status.category.#{it.category}")), it.id] }),
+              <%= label_tag :status_id, Issues::Status.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
+              <%= select_tag :status_id,
+                    options_for_select(settings.available_statuses.map { [t(".statuses.option", name: it.name, category: t("enums.issues/status.category.#{it.category}")), it.id] }),
                     class: "input" %>
               <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.existing_hint") %></p>
             </div>
           <% end %>
 
-          <%= fields_for :issue_status, new_status do |f| %>
+          <%= fields_for :issues_status, new_status do |f| %>
             <div class="hidden group-has-[#add-status-mode-new:checked]/add:block">
               <div class="mb-5">
                 <%= f.label :name, class: "mb-1.5 block text-sm font-semibold" %>
                 <%= f.text_field :name, autocomplete: "off", class: "input" %>
               </div>
               <fieldset class="mb-5">
-                <legend class="mb-2 text-sm font-semibold"><%= IssueStatus.human_attribute_name(:category) %></legend>
+                <legend class="mb-2 text-sm font-semibold"><%= Issues::Status.human_attribute_name(:category) %></legend>
                 <div class="flex flex-wrap gap-x-6 gap-y-2">
-                  <% IssueStatus.categories.each_key do |category| %>
+                  <% Issues::Status.categories.each_key do |category| %>
                     <label class="flex items-center gap-2 text-sm">
                       <%= f.radio_button :category, category %>
-                      <%= t("enums.issue_status.category.#{category}") %>
+                      <%= t("enums.issues/status.category.#{category}") %>
                     </label>
                   <% end %>
                 </div>
@@ -180,8 +180,8 @@
         <h2 id="add-priority-dialog-title" class="text-lg font-medium"><%= t(".priorities.dialog.title") %></h2>
         <% if settings.available_priorities.any? %>
           <%= form_with url: project_project_priorities_path(@project), id: "add-project-priority-form", class: "mt-4" do %>
-            <%= label_tag :issue_priority_id, IssuePriority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
-            <%= select_tag :issue_priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
+            <%= label_tag :priority_id, Issues::Priority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
+            <%= select_tag :priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
                   class: "input" %>
             <p class="mt-1 text-xs text-slate-500"><%= t(".priorities.dialog.hint") %></p>
             <div class="mt-6 flex justify-end gap-2">

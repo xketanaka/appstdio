@@ -4,7 +4,7 @@ ja:
     everyone: "全員"
     project_root: "プロジェクト"
 
-  # テナントを作るときに入れる既定の選択肢（IssueStatus.setup! / IssuePriority.setup!）
+  # テナントを作るときに入れる既定の選択肢（Issues::Status.setup! / Issues::Priority.setup!）
   issue_statuses:
     defaults:
       not_started: "未着手"

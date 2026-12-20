@@ -11,13 +11,13 @@ module Projects
     # 作れなかったら、設定の画面をダイアログを開いたまま出し直す
     def create
       if params[:mode] == "new"
-        status = IssueStatus.new(params.expect(issue_status: [:name, :category, :description]))
+        status = Issues::Status.new(params.expect(issues_status: [:name, :category, :description]))
         unless @project.create_status(status)
-          @issue_settings = Project::IssueSettings.new(@project, new_status: status)
+          @issue_settings = Issues::ProjectSettings.new(@project, new_status: status)
           return render "projects/settings/show", layout: "project", status: :unprocessable_entity
         end
       else
-        status = IssueStatus.where.not(id: @project.project_statuses.select(:issue_status_id)).find(params[:issue_status_id])
+        status = Issues::Status.where.not(id: @project.project_statuses.select(:status_id)).find(params[:status_id])
         @project.add_status!(status)
       end
       redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.saved")

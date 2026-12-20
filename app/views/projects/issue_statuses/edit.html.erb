@@ -12,8 +12,8 @@
 
       <%# カテゴリは作るときに決める。後から変えられるのはテナントの管理者だけ %>
       <div class="mb-5">
-        <p class="mb-1.5 text-sm font-semibold"><%= IssueStatus.human_attribute_name(:category) %></p>
-        <p class="text-sm"><%= t("enums.issue_status.category.#{@status.category}") %></p>
+        <p class="mb-1.5 text-sm font-semibold"><%= Issues::Status.human_attribute_name(:category) %></p>
+        <p class="text-sm"><%= t("enums.issues/status.category.#{@status.category}") %></p>
       </div>
 
       <div class="mb-8">
