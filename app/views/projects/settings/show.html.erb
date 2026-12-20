@@ -136,7 +136,11 @@
     </section>
 
     <section id="project-priorities" class="mt-10">
-      <h3 class="mb-1 text-sm font-semibold"><%= t(".priorities.heading") %></h3>
+      <div class="mb-1 flex items-center justify-between gap-4">
+        <h3 class="text-sm font-semibold"><%= t(".priorities.heading") %></h3>
+        <%= button_tag t(".priorities.add"), type: "button", id: "add-project-priority", class: "btn btn-secondary btn-sm",
+              commandfor: "add-priority-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
+      </div>
       <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
 
       <table class="w-full text-sm">
@@ -161,6 +165,7 @@
                   <% end %>
                   <%= row_menu_move_buttons move_project_project_priority_path(@project, project_priority),
                         first: index.zero?, last: index == settings.project_priorities.size - 1 %>
+                  <%= row_menu_link t(".priorities.edit"), edit_project_issue_priority_path(@project, project_priority.issue_priority) %>
                   <%= row_menu_button t(".priorities.remove"), project_project_priority_path(@project, project_priority),
                         method: :delete %>
                 <% end %>
@@ -170,15 +175,54 @@
         </tbody>
       </table>
 
-      <% if settings.available_priorities.any? %>
-        <%= form_with url: project_project_priorities_path(@project), id: "add-project-priority",
-              class: "mt-4 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4" do %>
-          <div class="min-w-0 flex-1">
-            <%= label_tag :issue_priority_id, t(".priorities.add_label"), class: "mb-1.5 block text-sm font-semibold" %>
-            <%= select_tag :issue_priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
-                  class: "input" %>
+      <%# ステータスの追加のダイアログと同じ作り %>
+      <% new_priority = settings.new_priority %>
+      <% creating = settings.available_priorities.empty? || new_priority.errors.any? %>
+      <%= tag.dialog id: "add-priority-dialog", "aria-labelledby": "add-priority-dialog-title",
+            data: { show_on_load: new_priority.errors.any? || nil },
+            class: "m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40" do %>
+        <h2 id="add-priority-dialog-title" class="text-lg font-medium"><%= t(".priorities.dialog.title") %></h2>
+        <%= form_with url: project_project_priorities_path(@project), id: "add-project-priority-form", class: "group/add mt-4" do %>
+          <%= render "partial/errors", object: new_priority %>
+
+          <fieldset class="mb-5">
+            <legend class="sr-only"><%= t(".priorities.dialog.mode") %></legend>
+            <div class="flex flex-wrap gap-x-6 gap-y-2">
+              <% if settings.available_priorities.any? %>
+                <label class="flex items-center gap-2 text-sm">
+                  <%= radio_button_tag :mode, "existing", !creating, id: "add-priority-mode-existing" %>
+                  <%= t(".priorities.dialog.existing") %>
+                </label>
+              <% end %>
+              <label class="flex items-center gap-2 text-sm">
+                <%= radio_button_tag :mode, "new", creating, id: "add-priority-mode-new" %>
+                <%= t(".priorities.dialog.new") %>
+              </label>
+            </div>
+          </fieldset>
+
+          <% if settings.available_priorities.any? %>
+            <div class="hidden group-has-[#add-priority-mode-existing:checked]/add:block">
+              <%= label_tag :issue_priority_id, IssuePriority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
+              <%= select_tag :issue_priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
+                    class: "input" %>
+              <p class="mt-1 text-xs text-slate-500"><%= t(".priorities.dialog.existing_hint") %></p>
+            </div>
+          <% end %>
+
+          <%= fields_for :issue_priority, new_priority do |f| %>
+            <div class="hidden group-has-[#add-priority-mode-new:checked]/add:block">
+              <%= f.label :name, class: "mb-1.5 block text-sm font-semibold" %>
+              <%= f.text_field :name, autocomplete: "off", class: "input" %>
+              <p class="mt-4 text-xs text-slate-500"><%= t(".priorities.dialog.new_hint") %></p>
+            </div>
+          <% end %>
+
+          <div class="mt-6 flex justify-end gap-2">
+            <%= button_tag t(".priorities.dialog.cancel"), type: "button", class: "btn btn-secondary",
+                  commandfor: "add-priority-dialog", command: "close" %>
+            <%= button_tag t(".priorities.dialog.submit"), class: "btn btn-primary" %>
           </div>
-          <%= submit_tag t(".priorities.add"), class: "btn btn-secondary" %>
         <% end %>
       <% end %>
     </section>

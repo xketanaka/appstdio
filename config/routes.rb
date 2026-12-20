@@ -78,6 +78,7 @@ Rails.application.routes.draw do
           patch :make_default
         end
       end
+      resources :issue_priorities, path: "settings/pool_priorities", module: :projects, only: [:edit, :update, :destroy]
     end
 
     namespace :files do

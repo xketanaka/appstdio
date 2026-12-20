@@ -112,6 +112,31 @@ class Project < ApplicationRecord
     project_priorities.new(tenant:, issue_priority:, selected_by_default: default).place_last.save!
   end
 
+  # プールに新しい優先度を作り、この一覧に足す。作れなければ false（誤りは優先度に残る）
+  def create_priority(issue_priority)
+    issue_priority.tenant = tenant
+    issue_priority.place_last
+    transaction do
+      raise ActiveRecord::Rollback unless issue_priority.save
+
+      add_priority!(issue_priority)
+      true
+    end
+  end
+
+  # 一覧から外し、プールからも消す。このプロジェクトだけが使っている優先度に限る。
+  # このプロジェクトの既定と、プールの既定（新しいプロジェクトでの既定）は消せない。消せなければ false
+  def delete_priority(issue_priority)
+    project_priority = project_priorities.find_by!(issue_priority:)
+    return false if project_priority.selected_by_default? || issue_priority.selected_by_default? || !issue_priority.used_only_by?(self)
+
+    transaction do
+      project_priority.destroy!
+      issue_priority.destroy!
+    end
+    true
+  end
+
   # 既定の優先度を替える。既定はプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す
   def make_default_priority!(project_priority)
     transaction do

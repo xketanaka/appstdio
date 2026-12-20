@@ -183,7 +183,7 @@ ERB の画面では JavaScript のフレームワークを使わないため、�
 標準で付く。
 
 * 開く・閉じるだけのダイアログは、ボタンの `commandfor` / `command`（`show-modal`・`close`）で開閉し、JavaScript を書かない
-  （例: `app/views/projects/settings/show.html.erb` のステータスを足すダイアログ）。選んだものを欄に写すなど、動作の伴うもの（上位グループの選択など）は
+  （例: `app/views/projects/settings/show.html.erb` のステータス・優先度を足すダイアログ）。選んだものを欄に写すなど、動作の伴うもの（上位グループの選択など）は
   部品の JavaScript で開く
 * ダイアログの中の入力の誤りで画面を出し直すときは、`dialog` に `data-show-on-load` を付ける。`open` 属性で開くと
   モーダルにならないので、`application.ts` が読み込み時に `showModal` で開く
