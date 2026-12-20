@@ -68,7 +68,9 @@
               <td class="w-10 py-2.5">
                 <%= row_menu(t(".actions", name: priority.name)) do %>
                   <%= row_menu_link t(".edit"), edit_management_issue_priority_path(priority) %>
-                  <% unless priority.selected_by_default? %>
+                  <% if priority.selected_by_default? %>
+                    <%= row_menu_disabled t(".priorities.make_default") %>
+                  <% else %>
                     <%= row_menu_button t(".priorities.make_default"), make_default_management_issue_priority_path(priority), method: :patch %>
                   <% end %>
                   <%= row_menu_move_buttons move_management_issue_priority_path(priority),

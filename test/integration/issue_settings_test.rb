@@ -173,20 +173,33 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       hold = status("保留")
       assert_equal "保留", project_status_names.last
 
-      get project_settings_path(@project)
-      assert_select "#project-statuses a[href=?]", edit_project_issue_status_path(@project, hold)
-      assert_select "#project-statuses a[href=?]", edit_project_issue_status_path(@project, status("完了")), count: 0
-
       patch project_issue_status_path(@project, hold), params: { issue_status: { name: "保留中", category: "closed" } }
       hold = in_tenant { hold.reload }
       assert_equal %w[保留中 in_progress], [hold.name, hold.category], "カテゴリは変えられない"
 
-      get edit_project_issue_status_path(@project, status("完了"))
-      assert_response :not_found
-
       in_tenant { @other.add_status!(hold) }
       get edit_project_issue_status_path(@project, hold)
-      assert_response :not_found, "ほかのプロジェクトも使い始めたら、テナントの管理者だけが直せる"
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+      assert_equal "ほかのプロジェクトでも使っているステータスは編集できません。テナントの管理者に依頼してください。", flash[:alert],
+        "ほかのプロジェクトも使い始めたら、テナントの管理者だけが直せる"
+      patch project_issue_status_path(@project, hold), params: { issue_status: { name: "保留2" } }
+      assert_equal "保留中", status("保留中").name
+    end
+
+    test "行のメニューには、できない操作も出す。初期ステータスにするは押せなくし、編集・外すは押した後に理由を知らせる" do
+      login(@sato)
+      get project_settings_path(@project)
+
+      initial_row = css_select("#project-statuses tr").first
+      assert_equal "初期ステータスにする", initial_row.at_css("button[disabled]")&.text
+      assert initial_row.at_css("a[href='#{edit_project_issue_status_path(@project, status('未着手'))}']")
+      assert initial_row.at_css("form[action='#{project_project_status_path(@project, project_status('未着手'))}']")
+
+      get edit_project_issue_status_path(@project, status("完了"))
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+
+      get edit_project_issue_status_path(@project, in_tenant { IssueStatus.create!(tenant: @tenant, name: "保留", category: "open", position: 9) })
+      assert_response :not_found, "一覧に無いステータスは開けない"
     end
 
     test "このプロジェクトだけが使っているステータスは、プールから消せる" do

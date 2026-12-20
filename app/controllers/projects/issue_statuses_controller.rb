@@ -30,9 +30,13 @@ module Projects
 
     private
 
+    # 一覧に無いものは 404。ほかのプロジェクトも使っているものは、設定の画面に戻して理由を知らせる
+    # （行のメニューには、直せないものの「編集」も出しているため）
     def set_status
-      @status = IssueStatus.find(params[:id])
-      raise ActiveRecord::RecordNotFound unless @status.used_only_by?(@project)
+      @status = IssueStatus.where(id: @project.project_statuses.select(:issue_status_id)).find(params[:id])
+      return if @status.used_only_by?(@project)
+
+      redirect_to project_settings_path(@project, anchor: "project-statuses"), alert: t("projects.issue_statuses.shared")
     end
   end
 end

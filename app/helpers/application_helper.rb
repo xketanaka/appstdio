@@ -37,6 +37,11 @@ module ApplicationHelper
     button_to name, path, class: ROW_MENU_ITEM_CLASS, **
   end
 
+  # 今の行では意味の無い操作（初期ステータスの行の「初期ステータスにする」など）。項目の並びをそろえるため、消さずに押せなくして出す
+  def row_menu_disabled(name)
+    tag.button(name, type: "button", disabled: true, class: "block w-full px-4 py-2 text-left text-slate-400")
+  end
+
   # 並べ替えの「上へ」「下へ」。端の行では出さない
   def row_menu_move_buttons(path, first:, last:)
     buttons = []

@@ -43,19 +43,18 @@
               </td>
               <td class="w-10 py-2.5">
                 <%= row_menu(t(".statuses.actions", name: status.name)) do %>
-                  <% unless project_status.initial? %>
+                  <%# 外せない・直せないものも項目は出し、押した後に理由を知らせる %>
+                  <% if project_status.initial? %>
+                    <%= row_menu_disabled t(".statuses.make_initial") %>
+                  <% else %>
                     <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_status_path(@project, project_status),
                           method: :patch %>
                   <% end %>
                   <%= row_menu_move_buttons move_project_project_status_path(@project, project_status),
                         first: index.zero?, last: index == settings.project_statuses.size - 1 %>
-                  <% if settings.own_status_ids.include?(status.id) %>
-                    <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
-                  <% end %>
-                  <% unless project_status.initial? %>
-                    <%= row_menu_button t(".statuses.remove"), project_project_status_path(@project, project_status),
-                          method: :delete %>
-                  <% end %>
+                  <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
+                  <%= row_menu_button t(".statuses.remove"), project_project_status_path(@project, project_status),
+                        method: :delete %>
                 <% end %>
               </td>
             </tr>
@@ -154,16 +153,16 @@
               </td>
               <td class="w-10 py-2.5">
                 <%= row_menu(t(".priorities.actions", name: project_priority.name)) do %>
-                  <% unless project_priority.selected_by_default? %>
+                  <% if project_priority.selected_by_default? %>
+                    <%= row_menu_disabled t(".priorities.make_default") %>
+                  <% else %>
                     <%= row_menu_button t(".priorities.make_default"),
                           make_default_project_project_priority_path(@project, project_priority), method: :patch %>
                   <% end %>
                   <%= row_menu_move_buttons move_project_project_priority_path(@project, project_priority),
                         first: index.zero?, last: index == settings.project_priorities.size - 1 %>
-                  <% unless project_priority.selected_by_default? %>
-                    <%= row_menu_button t(".priorities.remove"), project_project_priority_path(@project, project_priority),
-                          method: :delete %>
-                  <% end %>
+                  <%= row_menu_button t(".priorities.remove"), project_project_priority_path(@project, project_priority),
+                        method: :delete %>
                 <% end %>
               </td>
             </tr>
