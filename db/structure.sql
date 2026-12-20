@@ -2982,7 +2982,7 @@ CREATE POLICY tenant_users_update ON public.tenant_users FOR UPDATE TO appstdio_
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
-('20261215100000'),
+('20261215110000'),
 ('20261210090000'),
 ('20261128100000'),
 ('20261127100000'),
