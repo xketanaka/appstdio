@@ -969,6 +969,8 @@ CREATE TABLE public.tenants (
     status character varying DEFAULT 'active'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    suspended_at timestamp(6) without time zone,
+    suspended_by_id bigint,
     CONSTRAINT tenants_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'suspended'::character varying])::text[])))
 );
 
@@ -1847,6 +1849,14 @@ CREATE TRIGGER files_nodes_cascade_ancestor_ids AFTER UPDATE OF parent_id, ances
 --
 
 CREATE TRIGGER files_nodes_set_ancestor_ids BEFORE INSERT OR UPDATE OF parent_id, ancestor_ids ON public.files_nodes FOR EACH ROW EXECUTE FUNCTION public.files_nodes_set_ancestor_ids();
+
+
+--
+-- Name: tenants fk_rails_016b7cc972; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenants
+    ADD CONSTRAINT fk_rails_016b7cc972 FOREIGN KEY (suspended_by_id) REFERENCES public.operators(id);
 
 
 --
@@ -2983,6 +2993,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261215110000'),
+('20261215100000'),
 ('20261210090000'),
 ('20261128100000'),
 ('20261127100000'),

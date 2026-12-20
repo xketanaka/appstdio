@@ -68,6 +68,8 @@ ja:
       tenant:
         id: "テナントID"
         name: "テナント名"
+        owner_email: "オーナーのメールアドレス"
+        owner_display_name: "オーナーの表示名"
         status: "状態"
         created_at: "作成日時"
         updated_at: "更新日時"
