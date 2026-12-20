@@ -1,27 +1,13 @@
 module Projects
-  # プロジェクトの「設定」から、ステータスのプールに新しいステータスを作る・直す・消す。
-  # 作ったものはこのプロジェクトの一覧に足す。直す・消すのは、このプロジェクトだけが使っている間に限る。
-  # カテゴリは作るときに決め、その後はテナントの管理者だけが変えられる（doc/issues.md の「ステータスのプール」）
+  # プロジェクトの「設定」から、ステータスのプールのステータスを直す・消す。このプロジェクトだけが使っている間に限る。
+  # カテゴリは変えられない（テナントの管理者だけ。doc/issues.md の「ステータスのプール」）。
+  # 作るのは「ステータスを追加」のダイアログ（Projects::ProjectStatusesController#create）
   class IssueStatusesController < ApplicationController
     include ProjectContext
 
     before_action :open_project_settings
-    before_action :set_status, except: [:new, :create]
+    before_action :set_status
     layout "project"
-
-    def new
-      @status = IssueStatus.new(category: "open")
-    end
-
-    def create
-      @status = IssueStatus.new(params.expect(issue_status: [:name, :category, :description]))
-
-      if @project.create_status(@status)
-        redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.saved")
-      else
-        render :new, status: :unprocessable_entity
-      end
-    end
 
     def edit
     end

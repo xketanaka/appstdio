@@ -180,7 +180,17 @@ ERB の画面では JavaScript のフレームワークを使わないため、�
 * プルダウンは `details` / `summary`、スライドメニューやダイアログは `dialog`（`showModal`）で作る
 
 `dialog` の `showModal` を使うと backdrop、Esc での終了、フォーカスの閉じ込めが
-標準で付く。プルダウンに `dialog` を使わないのは、top layer に上がるため CSS anchor
+標準で付く。
+
+* 開く・閉じるだけのダイアログは、ボタンの `commandfor` / `command`（`show-modal`・`close`）で開閉し、JavaScript を書かない
+  （例: `app/views/projects/settings/show.html.erb` のステータスを足すダイアログ）。選んだものを欄に写すなど、動作の伴うもの（上位グループの選択など）は
+  部品の JavaScript で開く
+* ダイアログの中の入力の誤りで画面を出し直すときは、`dialog` に `data-show-on-load` を付ける。`open` 属性で開くと
+  モーダルにならないので、`application.ts` が読み込み時に `showModal` で開く
+* ダイアログの中で入力の欄を切り替える（ラジオボタンで選んだほうの欄だけを出す）のは、CSS の `has` で行う
+  （`group-has-[#id:checked]/name:block`）
+
+プルダウンに `dialog` を使わないのは、top layer に上がるため CSS anchor
 positioning 無しではボタンの位置に合わせられないため。
 
 `dialog` にスライドのアニメーションを付ける際、修飾子の順序を間違えると**壊れた

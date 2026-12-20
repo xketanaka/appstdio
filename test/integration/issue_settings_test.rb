@@ -138,14 +138,37 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_equal %w[対応中 完了 対応済み], project_status_names
 
       get project_settings_path(@project)
-      assert_select "#add-project-status option", text: "未着手（未着手）"
-      post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
+      assert_select "#add-status-dialog option", text: "未着手（未着手）"
+      assert_select "#add-status-mode-existing[checked]"
+      post project_project_statuses_path(@project), params: { mode: "existing", issue_status_id: status("未着手").id }
       assert_equal %w[対応中 完了 対応済み 未着手], project_status_names
+    end
+
+    test "プールに足せるものが無ければ、ダイアログは新しく登録するほうだけを出す" do
+      login(@sato)
+      get project_settings_path(@project)
+
+      assert_select "#add-status-mode-existing", count: 0
+      assert_select "#add-status-mode-new[checked]"
+      assert_select "#add-status-dialog[data-show-on-load]", count: 0
+    end
+
+    test "新しいステータスを登録できなければ、入力と誤りをダイアログに残して開いたまま出し直す" do
+      login(@sato)
+      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "完了", category: "closed" } }
+
+      assert_response :unprocessable_entity
+      assert_select "#add-status-dialog[data-show-on-load]" do
+        assert_select "[role=alert]", text: /名前/
+        assert_select "#add-status-mode-new[checked]"
+        assert_select "input[name='issue_status[name]'][value=?]", "完了"
+      end
+      assert_equal %w[未着手 対応中 対応済み 完了], project_status_names
     end
 
     test "新しいステータスをプールに作って一覧に足し、このプロジェクトだけが使っている間は直せる" do
       login(@sato)
-      post project_issue_statuses_path(@project), params: { issue_status: { name: "保留", category: "in_progress" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "in_progress" } }
       assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
       hold = status("保留")
       assert_equal "保留", project_status_names.last
@@ -168,7 +191,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
     test "このプロジェクトだけが使っているステータスは、プールから消せる" do
       login(@sato)
-      post project_issue_statuses_path(@project), params: { issue_status: { name: "保留", category: "in_progress" } }
+      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "in_progress" } }
       hold = status("保留")
 
       delete project_issue_status_path(@project, hold)
@@ -182,7 +205,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_response :not_found
       post project_project_statuses_path(@project), params: { issue_status_id: status("未着手").id }
       assert_response :not_found
-      get new_project_issue_status_path(@project)
+      post project_project_statuses_path(@project), params: { mode: "new", issue_status: { name: "保留", category: "open" } }
       assert_response :not_found
       patch make_default_project_project_priority_path(@project, project_priority("高"))
       assert_response :not_found
