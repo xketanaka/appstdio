@@ -89,12 +89,13 @@ class TenantUser < ApplicationRecord
 
   # 招待メールを送る（再送も同じ）。送った日時を今にするので、前に送った URL は使えなくなる。
   # 一度もログインしていない人にはパスワードを決める URL を、他の人にはログインの URL を書く。
-  # メールは後で送る。送るジョブはテナントの外で動くので、レコードではなく値で渡す
+  # メールは後で送る。送るジョブはテナントの外で動くので、レコードではなく値で渡す。
+  # by は招待した所属。運営者画面がテナントを作って最初のオーナーを招待するときは nil で、招待した人を書かない
   def send_invitation!(by:)
     update!(invitation_sent_at: Time.current)
     token = INVITATION_VERIFIER.generate([tenant_id, id, invitation_sent_at.iso8601(6)]) if user.never_signed_in?
     InvitationMailer.invitation(to: user.email, tenant_name: tenant.name, title_label: tenant.setting.title_label,
-      inviter_name: by.display_name, token:, expires_at: (invitation_expires_at if token)).deliver_later
+      inviter_name: by&.display_name, token:, expires_at: (invitation_expires_at if token)).deliver_later
   end
 
   # 組織の選択で、招待されたテナントを選んで参加する。招待されたテナントに切り替えた中で呼ぶ

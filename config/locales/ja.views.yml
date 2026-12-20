@@ -164,6 +164,7 @@ ja:
     invitation:
       subject: "%{target} に招待されました"
       body: "%{inviter}さんから、%{target} に招待されました。"
+      body_without_inviter: "%{target} に招待されました。"
       target: "%{platform}(%{tenant})"
       target_with_system: "%{platform}: %{system}(%{tenant})"
       new_account: "次の URL を開いて、パスワードを決めてください。決めると参加できます。"
@@ -713,7 +714,18 @@ ja:
       index:
         title: "テナント一覧"
         heading: "テナント一覧"
+        new: "テナントを追加"
         members_count: "所属ユーザ数"
+      new:
+        title: "テナントの追加 - テナント"
+        heading: "テナント"
+        detail: "テナントの追加"
+        owner: "最初のオーナー"
+        owner_note: "作ったばかりのテナントには誰もいないので、テナントを管理するオーナーを1人招待します。招待中として加わり、招待メールを送ります。ほかの利用者は、このオーナーが利用者管理から加えます。"
+        submit: "追加して招待メールを送る"
+        cancel: "キャンセル"
+      create:
+        done: "テナントを追加し、%{email} に招待メールを送りました。"
       show:
         title: "%{name} - テナント"
         heading: "テナント"

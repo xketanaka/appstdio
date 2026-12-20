@@ -36,7 +36,7 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :tenants, only: [:index, :show] do
+      resources :tenants, only: [:index, :show, :new, :create] do
         member do
           get  :confirm_suspend
           post :suspend
@@ -47,6 +47,11 @@ Rails.application.routes.draw do
     end
 
     root to: redirect("/ops")
+
+    # テナントを作って最初のオーナーを招待するメールに、利用者側の URL を書くためだけに持つ。メールのジョブは
+    # このプロセスで動くこともある。利用者側と同じパスにすること。このプロセスでは開けない
+    get "invitations/:token" => proc { [404, {}, []] }, as: :invitation
+    get "login" => proc { [404, {}, []] }, as: :login
   else
     mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
