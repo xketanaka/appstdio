@@ -19,11 +19,6 @@ class IssuePriority < ApplicationRecord
     end
   end
 
-  # このプロジェクトだけが使っているか。プロジェクトの管理者が編集・削除できるのはこのときだけ
-  def used_only_by?(project)
-    project_priorities.distinct.pluck(:project_id) == [project.id]
-  end
-
   # 既定にする。既定はテナントで1つ（部分一意インデックス）なので、先に今の既定を外す
   def make_default!
     transaction do

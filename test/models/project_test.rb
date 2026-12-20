@@ -205,22 +205,6 @@ class ProjectTest < ActiveSupport::TestCase
       assert_equal %w[高 低], project.project_priorities.reload.map(&:name)
     end
 
-    test "このプロジェクトだけが使っている優先度は、一覧から外してプールからも消せる。既定のものは消せない" do
-      project = create_project("新製品開発")
-      urgent = IssuePriority.new(name: "至急")
-
-      assert project.create_priority(urgent)
-      assert_equal "至急", project.project_priorities.reload.last.name
-      assert_not project.create_priority(IssuePriority.new(name: "至急")), "名前が重なる"
-
-      assert_not project.delete_priority(IssuePriority.find_by!(name: "通常")), "このプロジェクトの既定"
-      IssuePriority.find_by!(name: "至急").make_default!
-      assert_not project.delete_priority(urgent.reload), "プールの既定"
-      IssuePriority.find_by!(name: "通常").make_default!
-      assert project.delete_priority(urgent.reload)
-      assert_not IssuePriority.exists?(urgent.id)
-    end
-
     test "プロジェクトが使っている優先度は、プールから消せない" do
       create_project("新製品開発")
       low = IssuePriority.find_by!(name: "低")

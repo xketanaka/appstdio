@@ -246,44 +246,19 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
 
       get project_settings_path(@project)
       assert_select "#add-priority-dialog option", text: "通常"
-      assert_select "#add-priority-mode-existing[checked]"
-      post project_project_priorities_path(@project), params: { mode: "existing", issue_priority_id: priority("通常").id }
+      post project_project_priorities_path(@project), params: { issue_priority_id: priority("通常").id }
       assert_equal %w[高 低 通常], project_priority_names
     end
 
-    test "新しい優先度をプールに作って一覧に足し、このプロジェクトだけが使っている間は直せる・消せる" do
+    test "優先度はプールから選ぶだけで、プロジェクトからは作れない。足せるものが無ければ、ダイアログはその旨だけを出す" do
       login(@sato)
-      post project_project_priorities_path(@project), params: { mode: "new", issue_priority: { name: "至急" } }
-      assert_redirected_to project_settings_path(@project, anchor: "project-priorities")
-      assert_equal %w[高 通常 低 至急], project_priority_names
-      urgent = priority("至急")
-      assert_not urgent.used_by_new_projects?
-
       get project_settings_path(@project)
-      assert_select "#project-priorities a[href=?]", edit_project_issue_priority_path(@project, urgent)
-      patch project_issue_priority_path(@project, urgent), params: { issue_priority: { name: "大至急" } }
-      assert_equal "大至急", in_tenant { urgent.reload.name }
 
-      delete project_issue_priority_path(@project, urgent)
-      assert_not in_tenant { IssuePriority.exists?(urgent.id) }
-      assert_equal %w[高 通常 低], project_priority_names
-
-      get edit_project_issue_priority_path(@project, priority("高"))
-      assert_redirected_to project_settings_path(@project, anchor: "project-priorities")
-      assert_equal "ほかのプロジェクトでも使っている優先度は編集できません。テナントの管理者に依頼してください。", flash[:alert]
-    end
-
-    test "新しい優先度を登録できなければ、入力と誤りをダイアログに残して開いたまま出し直す" do
-      login(@sato)
-      post project_project_priorities_path(@project), params: { mode: "new", issue_priority: { name: "高" } }
-
-      assert_response :unprocessable_entity
-      assert_select "#add-priority-dialog[data-show-on-load]" do
-        assert_select "[role=alert]", text: /名前/
-        assert_select "#add-priority-mode-new[checked]"
-        assert_select "input[name='issue_priority[name]'][value=?]", "高"
+      assert_select "#add-priority-dialog" do
+        assert_select "form", count: 0
+        assert_select "p", text: /追加できる優先度はありません/
       end
-      assert_select "#add-status-dialog[data-show-on-load]", count: 0
+      assert_select "#project-priorities a", text: "編集", count: 0
     end
   end
 end
