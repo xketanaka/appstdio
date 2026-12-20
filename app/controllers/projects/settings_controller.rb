@@ -1,8 +1,8 @@
 module Projects
   # プロジェクトの中の「設定」（doc/projects.md の「プロジェクトの設定」）。開けるのは、プロジェクト管理者と
   # テナントの管理者。公開範囲などはプロジェクト管理の編集の画面でも同じ設定を変えられる。
-  # 下半分の課題管理設定に、ステータスの一覧（Projects::ProjectStatusesController）と優先度の一覧
-  # （Projects::ProjectPrioritiesController）を出す
+  # 下半分の課題管理設定に、ステータスの一覧（Projects::ProjectIssueStatusesController）と優先度の一覧
+  # （Projects::ProjectIssuePrioritiesController）を出す
   class SettingsController < ApplicationController
     include ProjectContext
 

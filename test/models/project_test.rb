@@ -135,45 +135,45 @@ class ProjectTest < ActiveSupport::TestCase
       Issues::Status.find_by!(name: "対応済み").update!(used_by_new_projects: false)
       project = create_project("新製品開発")
 
-      assert_equal %w[未着手 対応中 完了], project.project_statuses.map(&:name)
-      assert_equal ["未着手"], project.project_statuses.select(&:initial?).map(&:name)
+      assert_equal %w[未着手 対応中 完了], project.project_issue_statuses.map(&:name)
+      assert_equal ["未着手"], project.project_issue_statuses.select(&:initial?).map(&:name)
 
       project.save_with(name: "新製品開発2", label_names: [])
-      assert_equal 3, project.project_statuses.count, "名前を変えただけでは足さない"
+      assert_equal 3, project.project_issue_statuses.count, "名前を変えただけでは足さない"
     end
 
     test "初期ステータスを替える。初期ステータスは外せない" do
       project = create_project("新製品開発")
-      initial, doing = project.project_statuses.first(2)
+      initial, doing = project.project_issue_statuses.first(2)
 
-      assert_not project.remove_status(initial)
-      project.make_initial!(doing)
-      assert_equal [doing], project.project_statuses.reload.select(&:initial?)
-      assert project.remove_status(initial.reload)
-      assert_equal %w[対応中 対応済み 完了], project.project_statuses.reload.map(&:name)
+      assert_not project.remove_issue_status(initial)
+      project.make_initial_issue_status!(doing)
+      assert_equal [doing], project.project_issue_statuses.reload.select(&:initial?)
+      assert project.remove_issue_status(initial.reload)
+      assert_equal %w[対応中 対応済み 完了], project.project_issue_statuses.reload.map(&:name)
     end
 
     test "プールに新しく作ったステータスは、一覧の最後に足す。作れなければ何も足さない" do
       project = create_project("新製品開発")
 
-      assert project.create_status(Issues::Status.new(name: "保留", category: "in_progress"))
-      assert_equal "保留", project.project_statuses.reload.last.name
+      assert project.create_issue_status(Issues::Status.new(name: "保留", category: "in_progress"))
+      assert_equal "保留", project.project_issue_statuses.reload.last.name
       assert_equal "保留", Issues::Status.ordered.last.name
 
-      assert_not project.create_status(Issues::Status.new(name: "保留", category: "open"))
-      assert_equal 5, project.project_statuses.count
+      assert_not project.create_issue_status(Issues::Status.new(name: "保留", category: "open"))
+      assert_equal 5, project.project_issue_statuses.count
     end
 
     test "このプロジェクトだけが使っているステータスは、一覧から外してプールからも消せる" do
       project = create_project("新製品開発")
       other = create_project("社内改善")
       hold = Issues::Status.new(name: "保留", category: "in_progress")
-      project.create_status(hold)
+      project.create_issue_status(hold)
 
-      assert_not project.delete_status(Issues::Status.find_by!(name: "対応中")), "ほかのプロジェクトも使っている"
-      assert project.delete_status(hold)
+      assert_not project.delete_issue_status(Issues::Status.find_by!(name: "対応中")), "ほかのプロジェクトも使っている"
+      assert project.delete_issue_status(hold)
       assert_not Issues::Status.exists?(hold.id)
-      assert_equal 4, other.project_statuses.count
+      assert_equal 4, other.project_issue_statuses.count
     end
   end
 
@@ -182,27 +182,27 @@ class ProjectTest < ActiveSupport::TestCase
       Issues::Priority.find_by!(name: "低").update!(used_by_new_projects: false)
       project = create_project("新製品開発")
 
-      assert_equal %w[高 通常], project.project_priorities.map(&:name)
-      assert_equal ["通常"], project.project_priorities.select(&:selected_by_default?).map(&:name)
+      assert_equal %w[高 通常], project.project_issue_priorities.map(&:name)
+      assert_equal ["通常"], project.project_issue_priorities.select(&:selected_by_default?).map(&:name)
     end
 
     test "プールの既定が「新しいプロジェクトで使う」でなければ、最初のものを既定にする" do
       Issues::Priority.find_by!(name: "通常").update!(used_by_new_projects: false)
       project = create_project("新製品開発")
 
-      assert_equal %w[高 低], project.project_priorities.map(&:name)
-      assert_equal ["高"], project.project_priorities.select(&:selected_by_default?).map(&:name)
+      assert_equal %w[高 低], project.project_issue_priorities.map(&:name)
+      assert_equal ["高"], project.project_issue_priorities.select(&:selected_by_default?).map(&:name)
     end
 
     test "既定を替える。既定のものは外せない" do
       project = create_project("新製品開発")
-      high, normal = project.project_priorities.first(2)
+      high, normal = project.project_issue_priorities.first(2)
 
-      assert_not project.remove_priority(normal)
-      project.make_default_priority!(high)
-      assert_equal [high], project.project_priorities.reload.select(&:selected_by_default?)
-      assert project.remove_priority(normal.reload)
-      assert_equal %w[高 低], project.project_priorities.reload.map(&:name)
+      assert_not project.remove_issue_priority(normal)
+      project.make_default_issue_priority!(high)
+      assert_equal [high], project.project_issue_priorities.reload.select(&:selected_by_default?)
+      assert project.remove_issue_priority(normal.reload)
+      assert_equal %w[高 低], project.project_issue_priorities.reload.map(&:name)
     end
 
     test "プロジェクトが使っている優先度は、プールから消せない" do

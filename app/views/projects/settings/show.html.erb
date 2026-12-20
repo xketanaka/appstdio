@@ -47,13 +47,13 @@
                   <% if project_status.initial? %>
                     <%= row_menu_disabled t(".statuses.make_initial") %>
                   <% else %>
-                    <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_status_path(@project, project_status),
+                    <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_issue_status_path(@project, project_status),
                           method: :patch %>
                   <% end %>
-                  <%= row_menu_move_buttons move_project_project_status_path(@project, project_status),
+                  <%= row_menu_move_buttons move_project_project_issue_status_path(@project, project_status),
                         first: index.zero?, last: index == settings.project_statuses.size - 1 %>
                   <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
-                  <%= row_menu_button t(".statuses.remove"), project_project_status_path(@project, project_status),
+                  <%= row_menu_button t(".statuses.remove"), project_project_issue_status_path(@project, project_status),
                         method: :delete %>
                 <% end %>
               </td>
@@ -70,7 +70,7 @@
             data: { show_on_load: new_status.errors.any? || nil },
             class: "m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40" do %>
         <h2 id="add-status-dialog-title" class="text-lg font-medium"><%= t(".statuses.dialog.title") %></h2>
-        <%= form_with url: project_project_statuses_path(@project), id: "add-project-status-form", class: "group/add mt-4" do %>
+        <%= form_with url: project_project_issue_statuses_path(@project), id: "add-project-status-form", class: "group/add mt-4" do %>
           <%= render "partial/errors", object: new_status %>
 
           <fieldset class="mb-5">
@@ -161,11 +161,11 @@
                     <%= row_menu_disabled t(".priorities.make_default") %>
                   <% else %>
                     <%= row_menu_button t(".priorities.make_default"),
-                          make_default_project_project_priority_path(@project, project_priority), method: :patch %>
+                          make_default_project_project_issue_priority_path(@project, project_priority), method: :patch %>
                   <% end %>
-                  <%= row_menu_move_buttons move_project_project_priority_path(@project, project_priority),
+                  <%= row_menu_move_buttons move_project_project_issue_priority_path(@project, project_priority),
                         first: index.zero?, last: index == settings.project_priorities.size - 1 %>
-                  <%= row_menu_button t(".priorities.remove"), project_project_priority_path(@project, project_priority),
+                  <%= row_menu_button t(".priorities.remove"), project_project_issue_priority_path(@project, project_priority),
                         method: :delete %>
                 <% end %>
               </td>
@@ -179,7 +179,7 @@
               class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40">
         <h2 id="add-priority-dialog-title" class="text-lg font-medium"><%= t(".priorities.dialog.title") %></h2>
         <% if settings.available_priorities.any? %>
-          <%= form_with url: project_project_priorities_path(@project), id: "add-project-priority-form", class: "mt-4" do %>
+          <%= form_with url: project_project_issue_priorities_path(@project), id: "add-project-priority-form", class: "mt-4" do %>
             <%= label_tag :priority_id, Issues::Priority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
             <%= select_tag :priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
                   class: "input" %>

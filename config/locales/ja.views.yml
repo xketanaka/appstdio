@@ -104,10 +104,10 @@ ja:
             cancel: "キャンセル"
             submit: "追加する"
             close: "閉じる"
-    project_statuses:
+    project_issue_statuses:
       destroy:
         initial: "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。"
-    project_priorities:
+    project_issue_priorities:
       destroy:
         default: "デフォルトの優先度は外せません。別の優先度をデフォルトにしてから外してください。"
     issue_statuses:

@@ -6,10 +6,10 @@ module Issues
 
     # new_status は「ステータスを追加」のダイアログで新しく作るもの。作れなかったときは、その入力と誤りを渡す
     def initialize(project, new_status: Status.new(category: "open"))
-      @project_statuses = project.project_statuses.includes(:status).to_a
+      @project_statuses = project.project_issue_statuses.includes(:status).to_a
       @available_statuses = Status.where.not(id: @project_statuses.map(&:status_id)).ordered.to_a
 
-      @project_priorities = project.project_priorities.includes(:priority).to_a
+      @project_priorities = project.project_issue_priorities.includes(:priority).to_a
       @available_priorities = Priority.where.not(id: @project_priorities.map(&:priority_id)).ordered.to_a
 
       @new_status = new_status

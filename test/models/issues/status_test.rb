@@ -47,12 +47,12 @@ class Issues::StatusTest < ActiveSupport::TestCase
     product = create_project("新製品開発")
     kaizen = create_project("社内改善")
     hold = Issues::Status.new(tenant: @tenant, name: "保留", category: "in_progress")
-    assert product.create_status(hold)
+    assert product.create_issue_status(hold)
 
     assert hold.used_only_by?(product)
     assert_not hold.used_only_by?(kaizen)
 
-    kaizen.add_status!(hold)
+    kaizen.add_issue_status!(hold)
     assert_not hold.used_only_by?(product)
     assert_not Issues::Status.find_by!(name: "未着手").used_only_by?(product)
   end
