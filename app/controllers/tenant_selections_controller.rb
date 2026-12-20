@@ -36,9 +36,9 @@ class TenantSelectionsController < ApplicationController
     redirect_to(session.delete(:return_to) || top_page_path)
   end
 
-  # テナントをまたいで引くのはここだけ（TenantUser.own_memberships）
+  # テナントをまたいで引くのはここだけ（TenantUser.own_memberships）。停止中のテナントは所属していないのと同じに扱う
   def memberships
-    TenantUser.own_memberships.enrolled
+    TenantUser.own_memberships.enrolled.joins(:tenant).merge(Tenant.active)
   end
 
   def sorted_memberships

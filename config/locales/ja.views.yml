@@ -714,6 +714,31 @@ ja:
         title: "テナント一覧"
         heading: "テナント一覧"
         members_count: "所属ユーザ数"
+      show:
+        title: "%{name} - テナント"
+        heading: "テナント"
+        back: "テナントの一覧へ戻る"
+        members_count: "所属ユーザ数"
+        suspend: "停止"
+        suspension:
+          status: "このテナントは %{time} から停止中です。"
+          by: "（停止した運営者: %{name}）"
+          resume: "再開する"
+      confirm_suspend:
+        title: "%{name}の停止 - テナント"
+        heading: "テナント"
+        detail: "テナントの停止"
+        message: "「%{name}」を停止します。"
+        notes:
+          login: "管理者を含め、所属している利用者は誰もこのテナントに入れなくなります。組織の選択にも出ません。入っている人も、次の操作から組織の選択に戻ります。"
+          data: "データは消しません。"
+          resume: "あとで再開すると、元のとおり使えるようになります。"
+        submit: "停止する"
+        cancel: "キャンセル"
+      suspend:
+        done: "停止しました。"
+      resume:
+        done: "再開しました。"
 
   partial:
     drawer:
