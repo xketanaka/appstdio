@@ -16,8 +16,9 @@ module Projects
     def update
       settings = params.fetch(:project, {})
       boolean = ActiveModel::Type::Boolean.new
-      attributes = { visibility: settings[:visibility].to_s, drive_enabled: boolean.cast(settings[:drive_enabled]) }
-      # 組織で課題管理を利用しないときは欄を出さないので、送られてこなければ変えない
+      attributes = { visibility: settings[:visibility].to_s }
+      # 組織でファイル管理・課題管理を利用しないときは欄を出さないので、送られてこなければ変えない
+      attributes[:drive_enabled] = boolean.cast(settings[:drive_enabled]) if settings.key?(:drive_enabled)
       attributes[:issues_enabled] = boolean.cast(settings[:issues_enabled]) if settings.key?(:issues_enabled)
       if @project.update_settings(**attributes)
         redirect_to project_settings_path(@project), notice: t("messages.saved")

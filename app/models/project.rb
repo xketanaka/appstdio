@@ -131,7 +131,7 @@ class Project < ApplicationRecord
   end
 
   # プロジェクトの中の「設定」から、設定だけを変える
-  def update_settings(visibility:, drive_enabled:, issues_enabled: issues_enabled?)
+  def update_settings(visibility:, drive_enabled: drive_enabled?, issues_enabled: issues_enabled?)
     self.visibility = visibility
     self.issues_enabled = issues_enabled
     transaction do
