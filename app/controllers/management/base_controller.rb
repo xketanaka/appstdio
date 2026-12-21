@@ -14,9 +14,14 @@ module Management
       render_not_found unless current_tenant_user.admin_or_owner?
     end
 
-    # プロジェクトと課題管理の画面は、プロジェクト機能を利用するテナントだけ
+    # プロジェクト管理の画面は、プロジェクト機能を利用するテナントだけ
     def projects_enabled_required
       render_not_found unless current_tenant.setting.projects_enabled?
+    end
+
+    # 課題管理設定の画面は、課題管理を利用するテナントだけ
+    def issues_enabled_required
+      render_not_found unless current_tenant.issues_enabled?
     end
 
     def render_not_found

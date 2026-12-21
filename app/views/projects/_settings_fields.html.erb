@@ -1,5 +1,5 @@
 <%# locals: (form:) %>
-<%# プロジェクトの設定（可視性・プロジェクトドライブを使うか）。プロジェクトの中の「設定」とプロジェクト管理の両方で使う %>
+<%# プロジェクトの設定（可視性・プロジェクトドライブを使うか・課題管理を使うか）。プロジェクトの中の「設定」とプロジェクト管理の両方で使う %>
 <fieldset id="project-visibility" class="mb-6">
   <legend class="mb-2 text-sm font-semibold"><%= t(".visibility.label") %></legend>
   <div class="space-y-3">
@@ -26,3 +26,17 @@
     </span>
   </label>
 </fieldset>
+
+<% if current_tenant.issues_enabled? %>
+  <fieldset id="project-issues" class="mb-6">
+    <legend class="mb-2 text-sm font-semibold"><%= t(".issues.label") %></legend>
+    <label class="flex items-start gap-3 text-sm">
+      <%= hidden_field_tag "project[issues_enabled]", "0", id: nil %>
+      <%= check_box_tag "project[issues_enabled]", "1", @project.issues_enabled?, class: "mt-1" %>
+      <span>
+        <span class="block"><%= t(".issues.enabled") %></span>
+        <span class="block text-xs text-slate-500"><%= t(".issues.hint") %></span>
+      </span>
+    </label>
+  </fieldset>
+<% end %>

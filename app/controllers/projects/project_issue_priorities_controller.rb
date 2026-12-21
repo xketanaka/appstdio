@@ -5,6 +5,7 @@ module Projects
     include ProjectContext
 
     before_action :open_project_settings
+    before_action :project_issues_enabled_required
     before_action :set_project_issue_priority, except: :create
 
     def create

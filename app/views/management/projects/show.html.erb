@@ -35,6 +35,10 @@
       <dd><%= t(".settings.visibilities.#{@project.visibility}") %></dd>
       <dt class="text-slate-500"><%= t(".settings.drive") %></dt>
       <dd><%= t(".settings.drive_#{@project.drive_enabled? ? "enabled" : "disabled"}") %></dd>
+      <% if current_tenant.issues_enabled? %>
+        <dt class="text-slate-500"><%= t(".settings.issues") %></dt>
+        <dd><%= t(".settings.issues_#{@project.issues_enabled? ? "enabled" : "disabled"}") %></dd>
+      <% end %>
     </dl>
 
     <section id="project-members" class="mb-8">

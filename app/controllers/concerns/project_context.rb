@@ -29,6 +29,17 @@ module ProjectContext
     @project.manageable_by?(current_tenant_user)
   end
 
+  # このプロジェクトで課題管理を使うか。組織で利用しないときは、プロジェクトの設定にかかわらず使わない。
+  # 保存できずに設定の画面を出し直すときに、保存していない入力で決めないよう、DB の値を見る
+  def project_issues_enabled?
+    current_tenant.issues_enabled? && @project.issues_enabled_in_database
+  end
+
+  # 課題管理の画面と操作に。open_project より後に置く
+  def project_issues_enabled_required
+    raise ActiveRecord::RecordNotFound unless project_issues_enabled?
+  end
+
   # 開いた記録（open_project の record!）より後に呼ぶ。先に呼ぶと、今開いたプロジェクトが入らない
   def recent_projects
     ProjectVisit.recent_projects(current_tenant_user)

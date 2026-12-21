@@ -56,6 +56,9 @@
       <dt class="text-sm text-slate-500"><%= TenantSetting.human_attribute_name(:projects_enabled) %></dt>
       <dd class="mb-2 sm:mb-0"><%= t(".enabled.#{@setting.projects_enabled?}") %></dd>
 
+      <dt class="text-sm text-slate-500"><%= Issues::Setting.human_attribute_name(:enabled) %></dt>
+      <dd class="mb-2 sm:mb-0"><%= t(".enabled.#{@issues_setting.enabled?}") %></dd>
+
       <dt class="text-sm text-slate-500"><%= Files::Setting.human_attribute_name(:enabled) %></dt>
       <dd class="mb-2 sm:mb-0"><%= t(".enabled.#{@files_setting.enabled?}") %></dd>
 

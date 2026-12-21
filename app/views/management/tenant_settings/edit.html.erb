@@ -5,6 +5,7 @@
 
     <%= render "partial/errors", object: @setting %>
     <%= render "partial/errors", object: @files_setting %>
+    <%= render "partial/errors", object: @issues_setting %>
 
     <%= form_with model: @setting, url: management_tenant_setting_path, method: :patch, id: "tenant-setting-form" do |f| %>
       <h2 class="mb-3 text-sm font-semibold text-slate-500"><%= t(".sections.appearance") %></h2>
@@ -53,6 +54,14 @@
           <%= t(".projects_enabled") %>
         </label>
         <p class="mt-1 text-xs text-slate-500"><%= t(".hints.projects_enabled") %></p>
+      </div>
+
+      <div class="mb-8">
+        <label class="flex items-center gap-2">
+          <%= check_box_tag :issues_enabled, "1", @issues_setting.enabled?, class: "accent-primary-600" %>
+          <%= t(".issues_enabled") %>
+        </label>
+        <p class="mt-1 text-xs text-slate-500"><%= t(".hints.issues_enabled") %></p>
       </div>
 
       <div class="mb-8">

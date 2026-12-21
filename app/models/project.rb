@@ -38,12 +38,13 @@ class Project < ApplicationRecord
 
   # 名前とラベルをグループに保存する。作るときはプロジェクトの行も作る。保存できなければ false で、
   # グループの誤りをプロジェクトの誤りとして持たせる（名前の訳を「プロジェクト名」にするため）。
-  # 設定（可視性・プロジェクトドライブを使うか）は、渡したときだけ変える
+  # 設定（可視性・プロジェクトドライブを使うか・課題管理を使うか）は、渡したときだけ変える
   # 作るときは、ステータスと優先度の一覧に「新しいプロジェクトで使う」ものを入れる（テンプレートができるまでのつなぎ）。
   # 既定の優先度は、プールの既定。それが一覧に入らなければ最初のもの
-  def save_with(name:, label_names:, visibility: self.visibility, drive_enabled: drive_enabled?)
+  def save_with(name:, label_names:, visibility: self.visibility, drive_enabled: drive_enabled?, issues_enabled: issues_enabled?)
     group.name = name
     self.visibility = visibility
+    self.issues_enabled = issues_enabled
     creating = new_record?
     transaction do
       unless group.save_with_labels(label_names) && valid?
@@ -130,8 +131,9 @@ class Project < ApplicationRecord
   end
 
   # プロジェクトの中の「設定」から、設定だけを変える
-  def update_settings(visibility:, drive_enabled:)
+  def update_settings(visibility:, drive_enabled:, issues_enabled: issues_enabled?)
     self.visibility = visibility
+    self.issues_enabled = issues_enabled
     transaction do
       raise ActiveRecord::Rollback unless save
 
