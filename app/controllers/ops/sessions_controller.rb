@@ -1,6 +1,11 @@
 module Ops
   class SessionsController < BaseController
     skip_before_action :operator_login_required, only: [:new, :create]
+    # パスワードの総当たりを遅らせる。数えるのは IP アドレスごと（利用者側と同じ）
+    rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
+      flash.now[:alert] = t("messages.login_rate_limited")
+      render :new, status: :too_many_requests
+    }
 
     def new
       redirect_to ops_root_path if current_operator

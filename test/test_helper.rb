@@ -36,5 +36,6 @@ end
 module ActionDispatch
   class IntegrationTest
     include LoginHelper
+    include RateLimitHelper
   end
 end

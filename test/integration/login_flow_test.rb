@@ -79,6 +79,22 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", text: /メールアドレスまたはパスワードが違います/
   end
 
+  test "同じ IP アドレスから3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
+    with_rate_limit_counting do
+      10.times { post login_path, params: { email: @user.email, password: "wrong-password" } }
+      assert_response :unprocessable_entity
+
+      post login_path, params: { email: @user.email, password: PASSWORD }
+      assert_response :too_many_requests
+      assert_select "[role=alert]", text: /しばらく受け付けません/
+      assert_nil session[:user_token]
+
+      travel 3.minutes + 1.second
+      post login_path, params: { email: @user.email, password: PASSWORD }
+      assert_redirected_to select_tenant_path
+    end
+  end
+
   test "メールアドレスの大文字小文字は区別されない" do
     post login_path, params: { email: "A@EXAMPLE.COM", password: PASSWORD }
 

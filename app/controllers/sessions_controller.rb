@@ -1,6 +1,11 @@
 class SessionsController < ApplicationController
   skip_before_action :login_required, only: [:new, :create]
   skip_before_action :tenant_required, only: [:new, :create, :destroy]
+  # パスワードの総当たりを遅らせる。数えるのは IP アドレスごと
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> {
+    flash.now[:alert] = t("messages.login_rate_limited")
+    render :new, status: :too_many_requests
+  }
 
   def index
   end
