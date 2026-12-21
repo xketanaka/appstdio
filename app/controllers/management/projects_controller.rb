@@ -112,10 +112,6 @@ module Management
 
     private
 
-    def projects_enabled_required
-      render_not_found unless current_tenant.setting.projects_enabled?
-    end
-
     # 最上位の「プロジェクト」グループは、プロジェクト機能を利用するにしたときに作る。作れなかった（同じ名前の
     # 最上位の部署があった）ときは、ここで作り直しを試み、だめなら案内する
     def project_root_required

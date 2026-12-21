@@ -180,7 +180,17 @@ ERB の画面では JavaScript のフレームワークを使わないため、�
 * プルダウンは `details` / `summary`、スライドメニューやダイアログは `dialog`（`showModal`）で作る
 
 `dialog` の `showModal` を使うと backdrop、Esc での終了、フォーカスの閉じ込めが
-標準で付く。プルダウンに `dialog` を使わないのは、top layer に上がるため CSS anchor
+標準で付く。
+
+* 開く・閉じるだけのダイアログは、ボタンの `commandfor` / `command`（`show-modal`・`close`）で開閉し、JavaScript を書かない
+  （例: `app/views/projects/settings/show.html.erb` のステータス・優先度を足すダイアログ）。選んだものを欄に写すなど、動作の伴うもの（上位グループの選択など）は
+  部品の JavaScript で開く
+* ダイアログの中の入力の誤りで画面を出し直すときは、`dialog` に `data-show-on-load` を付ける。`open` 属性で開くと
+  モーダルにならないので、`application.ts` が読み込み時に `showModal` で開く
+* ダイアログの中で入力の欄を切り替える（ラジオボタンで選んだほうの欄だけを出す）のは、CSS の `has` で行う
+  （`group-has-[#id:checked]/name:block`）
+
+プルダウンに `dialog` を使わないのは、top layer に上がるため CSS anchor
 positioning 無しではボタンの位置に合わせられないため。
 
 `dialog` にスライドのアニメーションを付ける際、修飾子の順序を間違えると**壊れた
@@ -247,10 +257,13 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 ```erb
 <%# layouts/management.html.erb %>
 <% content_for :pane_title, t("menus.management") %>
-<% content_for :pane_summary, t("management.menu.items.#{controller_name}") %>
+<% content_for :pane_summary, t("management.menu.items.#{menu_item}") %>
 <% content_for :pane do %><%= render "management/menu" %><% end %>
 <%= render template: "layouts/two_pane" %>
 ```
+
+開いているメニューの項目は `Management::BaseController#menu_item` が決める。ステータス・優先度の
+追加や編集の画面も「課題管理設定」の中として示すため、`controller_name` をそのまま使わない。
 
 ファイル画面は Vue.js のアプリなので、このレイアウトを使わず同じ枠を `app/javascript/files/App.vue` に
 自分で描いている。**枠の見た目を変えるときは両方を直すこと。**

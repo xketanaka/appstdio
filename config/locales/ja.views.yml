@@ -66,6 +66,61 @@ ja:
       show:
         title: "設定 - %{name}"
         heading: "設定"
+        issues:
+          heading: "課題管理設定"
+        statuses:
+          heading: "ステータス"
+          hint: "このプロジェクトの課題管理で利用する課題のステータスです。"
+          add: "ステータスを追加"
+          initial: "初期ステータス"
+          actions: "%{name} の操作"
+          make_initial: "初期ステータスにする"
+          edit: "編集"
+          remove: "一覧から外す"
+          option: "%{name}（%{category}）"
+          dialog:
+            title: "ステータスを追加"
+            mode: "追加のしかた"
+            existing: "既存のステータスから選ぶ"
+            existing_hint: "ほかのプロジェクトで使っているステータスや、テナントの管理者が用意したステータスです。"
+            new: "新しいステータスを登録する"
+            new_hint: "登録したステータスは、ほかのプロジェクトも選べるようになります。似たステータスがすでにあれば、そちらを選んでください。"
+            category_hint: "登録した後は、テナントの管理者だけが変えられます。"
+            description_hint: "ほかのプロジェクトでも同じ意味で使えるよう、どういうときのステータスかを短く書きます。"
+            cancel: "キャンセル"
+            submit: "追加する"
+        priorities:
+          heading: "優先度"
+          hint: "このプロジェクトの課題管理で利用する課題の優先度です。"
+          add: "優先度を追加"
+          default: "デフォルト"
+          actions: "%{name} の操作"
+          make_default: "デフォルトにする"
+          remove: "一覧から外す"
+          dialog:
+            title: "優先度を追加"
+            hint: "テナントの管理者が用意した優先度から選びます。欲しいものが無ければ、テナントの管理者に依頼してください。"
+            none: "追加できる優先度はありません。新しい優先度は、テナントの管理者が課題管理設定で用意します。"
+            cancel: "キャンセル"
+            submit: "追加する"
+            close: "閉じる"
+    project_issue_statuses:
+      destroy:
+        initial: "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。"
+    project_issue_priorities:
+      destroy:
+        default: "デフォルトの優先度は外せません。別の優先度をデフォルトにしてから外してください。"
+    issue_statuses:
+      shared: "ほかのプロジェクトでも使っているステータスは編集できません。テナントの管理者に依頼してください。"
+      edit:
+        title: "ステータスの編集 - %{name}"
+        heading: "ステータスの編集"
+        description_hint: "ほかのプロジェクトでも同じ意味で使えるよう、どういうときのステータスかを短く書きます。"
+        cancel: "キャンセル"
+        destroy: "削除"
+        destroy_hint: "このプロジェクトの一覧から外し、ほかのプロジェクトでも選べないようにします。"
+      destroy:
+        initial: "初期ステータスは削除できません。別のステータスを初期ステータスにしてから削除してください。"
     settings_fields:
       visibility:
         label: "公開範囲"
@@ -184,6 +239,7 @@ ja:
         users: "利用者管理"
         groups: "グループ管理"
         projects: "プロジェクト管理"
+        issue_settings: "課題管理設定"
         tenant_settings: "組織設定"
     users:
       index:
@@ -539,6 +595,54 @@ ja:
       member_candidates:
         empty: "見つかりませんでした。"
         invited: "招待中"
+    issue_settings:
+      show:
+        title: "課題管理設定"
+        heading: "課題管理設定"
+        actions: "%{name} の操作"
+        edit: "編集"
+        used_by_new_projects: "新しいプロジェクトで使う"
+        usage: "%{count}プロジェクトで使用"
+        statuses:
+          heading: "ステータス"
+          hint: "全プロジェクトで共通のステータスです。"
+          new: "ステータスを追加"
+        priorities:
+          heading: "優先度"
+          hint: "全プロジェクトで共通の優先度です。"
+          new: "優先度を追加"
+          default: "デフォルト"
+          make_default: "デフォルトにする"
+    issue_statuses:
+      form:
+        hints:
+          category: "課題の一覧の絞り込みや集計で、ステータスをまとめる単位です。"
+          description: "プロジェクトの間で意味がずれないよう、どういうときのステータスかを短く書きます。"
+          used_by_new_projects: "新しく作ったプロジェクトのステータスの一覧に、最初から入れます。"
+        cancel: "キャンセル"
+      new:
+        title: "ステータスを追加"
+        heading: "ステータスを追加"
+      edit:
+        title: "ステータスの編集 - %{name}"
+        heading: "ステータスの編集"
+        destroy: "削除"
+      destroy:
+        in_use: "プロジェクトで使っているステータスは削除できません。"
+    issue_priorities:
+      form:
+        hints:
+          used_by_new_projects: "新しく作ったプロジェクトの優先度の一覧に、最初から入れます。"
+        cancel: "キャンセル"
+      new:
+        title: "優先度を追加"
+        heading: "優先度を追加"
+      edit:
+        title: "優先度の編集 - %{name}"
+        heading: "優先度の編集"
+        destroy: "削除"
+      destroy:
+        in_use: "プロジェクトで使っている優先度は削除できません。"
     tenant_settings:
       show:
         title: "組織設定"

@@ -110,7 +110,7 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     assert_equal 14, setting.invitation_expiry_days
   end
 
-  test "プロジェクト機能は既定では使わず、利用するにするとメニューのファイルの上と、管理メニューのグループ管理と組織設定の間に出す" do
+  test "プロジェクト機能は既定では使わず、利用するにするとメニューのファイルの上と、管理メニューのグループ管理と組織設定の間にプロジェクト管理と課題管理設定を出す" do
     get management_tenant_setting_path
     assert_select "#tenant-features dt", text: "プロジェクト機能" do |dt|
       assert_equal "利用しない", dt.first.next_element.text.strip
@@ -132,7 +132,7 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     drawer = css_select("dialog[data-drawer] nav").first.text.split.first(2)
     assert_equal %w[プロジェクト ファイル], drawer
     menu = css_select("#side-pane nav").first.text.split
-    assert_equal %w[利用者管理 グループ管理 プロジェクト管理 組織設定], menu
+    assert_equal %w[利用者管理 グループ管理 プロジェクト管理 課題管理設定 組織設定], menu
     assert_select "#side-pane nav a[href=?]", management_projects_path, text: "プロジェクト管理"
     TenantContext.switch(tenant: @tenant) { assert Group.project_root.exists? }
 

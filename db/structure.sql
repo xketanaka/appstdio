@@ -555,6 +555,144 @@ ALTER SEQUENCE public.groups_id_seq OWNED BY public.groups.id;
 
 
 --
+-- Name: issues_priorities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.issues_priorities (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    name character varying NOT NULL,
+    "position" integer NOT NULL,
+    used_by_new_projects boolean DEFAULT false NOT NULL,
+    selected_by_default boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: issues_priorities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.issues_priorities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: issues_priorities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.issues_priorities_id_seq OWNED BY public.issues_priorities.id;
+
+
+--
+-- Name: issues_project_priorities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.issues_project_priorities (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    project_id bigint NOT NULL,
+    priority_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    selected_by_default boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: issues_project_priorities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.issues_project_priorities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: issues_project_priorities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.issues_project_priorities_id_seq OWNED BY public.issues_project_priorities.id;
+
+
+--
+-- Name: issues_project_statuses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.issues_project_statuses (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    project_id bigint NOT NULL,
+    status_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    initial boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: issues_project_statuses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.issues_project_statuses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: issues_project_statuses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.issues_project_statuses_id_seq OWNED BY public.issues_project_statuses.id;
+
+
+--
+-- Name: issues_statuses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.issues_statuses (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    name character varying NOT NULL,
+    category character varying NOT NULL,
+    description character varying DEFAULT ''::character varying NOT NULL,
+    "position" integer NOT NULL,
+    used_by_new_projects boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT issues_statuses_category_check CHECK (((category)::text = ANY ((ARRAY['open'::character varying, 'in_progress'::character varying, 'closed'::character varying])::text[])))
+);
+
+
+--
+-- Name: issues_statuses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.issues_statuses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: issues_statuses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.issues_statuses_id_seq OWNED BY public.issues_statuses.id;
+
+
+--
 -- Name: operators; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -965,6 +1103,34 @@ ALTER TABLE ONLY public.groups ALTER COLUMN id SET DEFAULT nextval('public.group
 
 
 --
+-- Name: issues_priorities id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_priorities ALTER COLUMN id SET DEFAULT nextval('public.issues_priorities_id_seq'::regclass);
+
+
+--
+-- Name: issues_project_priorities id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_priorities ALTER COLUMN id SET DEFAULT nextval('public.issues_project_priorities_id_seq'::regclass);
+
+
+--
+-- Name: issues_project_statuses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_statuses ALTER COLUMN id SET DEFAULT nextval('public.issues_project_statuses_id_seq'::regclass);
+
+
+--
+-- Name: issues_statuses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_statuses ALTER COLUMN id SET DEFAULT nextval('public.issues_statuses_id_seq'::regclass);
+
+
+--
 -- Name: operators id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1130,6 +1296,38 @@ ALTER TABLE ONLY public.group_members
 
 ALTER TABLE ONLY public.groups
     ADD CONSTRAINT groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: issues_priorities issues_priorities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_priorities
+    ADD CONSTRAINT issues_priorities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: issues_project_priorities issues_project_priorities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_priorities
+    ADD CONSTRAINT issues_project_priorities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: issues_project_statuses issues_project_statuses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_statuses
+    ADD CONSTRAINT issues_project_statuses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: issues_statuses issues_statuses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_statuses
+    ADD CONSTRAINT issues_statuses_pkey PRIMARY KEY (id);
 
 
 --
@@ -1486,6 +1684,69 @@ CREATE INDEX index_groups_on_tenant_id_and_suspended_at ON public.groups USING b
 
 
 --
+-- Name: index_issues_priorities_on_default_per_tenant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_priorities_on_default_per_tenant ON public.issues_priorities USING btree (tenant_id) WHERE selected_by_default;
+
+
+--
+-- Name: index_issues_priorities_on_tenant_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_priorities_on_tenant_id_and_name ON public.issues_priorities USING btree (tenant_id, name);
+
+
+--
+-- Name: index_issues_project_priorities_on_default_per_project; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_project_priorities_on_default_per_project ON public.issues_project_priorities USING btree (project_id) WHERE selected_by_default;
+
+
+--
+-- Name: index_issues_project_priorities_on_priority_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_issues_project_priorities_on_priority_id ON public.issues_project_priorities USING btree (priority_id);
+
+
+--
+-- Name: index_issues_project_priorities_on_project_id_and_priority_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_project_priorities_on_project_id_and_priority_id ON public.issues_project_priorities USING btree (project_id, priority_id);
+
+
+--
+-- Name: index_issues_project_statuses_on_initial_per_project; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_project_statuses_on_initial_per_project ON public.issues_project_statuses USING btree (project_id) WHERE initial;
+
+
+--
+-- Name: index_issues_project_statuses_on_project_id_and_status_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_project_statuses_on_project_id_and_status_id ON public.issues_project_statuses USING btree (project_id, status_id);
+
+
+--
+-- Name: index_issues_project_statuses_on_status_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_issues_project_statuses_on_status_id ON public.issues_project_statuses USING btree (status_id);
+
+
+--
+-- Name: index_issues_statuses_on_tenant_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_statuses_on_tenant_id_and_name ON public.issues_statuses USING btree (tenant_id, name);
+
+
+--
 -- Name: index_operators_on_email; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1671,6 +1932,14 @@ ALTER TABLE ONLY public.files_permissions
 
 
 --
+-- Name: issues_project_priorities fk_rails_343db9f435; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_priorities
+    ADD CONSTRAINT fk_rails_343db9f435 FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+
+
+--
 -- Name: files_nodes fk_rails_396179183d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1679,11 +1948,27 @@ ALTER TABLE ONLY public.files_nodes
 
 
 --
+-- Name: issues_project_statuses fk_rails_3c073e4e90; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_statuses
+    ADD CONSTRAINT fk_rails_3c073e4e90 FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+
+
+--
 -- Name: tenant_settings fk_rails_3edf7ce8f1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.tenant_settings
     ADD CONSTRAINT fk_rails_3edf7ce8f1 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: issues_project_priorities fk_rails_50ee77d36a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_priorities
+    ADD CONSTRAINT fk_rails_50ee77d36a FOREIGN KEY (priority_id) REFERENCES public.issues_priorities(id);
 
 
 --
@@ -1716,6 +2001,14 @@ ALTER TABLE ONLY public.files_activities
 
 ALTER TABLE ONLY public.group_labels
     ADD CONSTRAINT fk_rails_5fefa46e60 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: issues_priorities fk_rails_6ac670c672; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_priorities
+    ADD CONSTRAINT fk_rails_6ac670c672 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -1759,6 +2052,14 @@ ALTER TABLE ONLY public.files_permissions
 
 
 --
+-- Name: issues_statuses fk_rails_7d074be076; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_statuses
+    ADD CONSTRAINT fk_rails_7d074be076 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: files_activities fk_rails_7dd9f8a06b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1772,6 +2073,14 @@ ALTER TABLE ONLY public.files_activities
 
 ALTER TABLE ONLY public.project_visits
     ADD CONSTRAINT fk_rails_7e0f737954 FOREIGN KEY (tenant_user_id) REFERENCES public.tenant_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: issues_project_statuses fk_rails_7e92a6e249; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_statuses
+    ADD CONSTRAINT fk_rails_7e92a6e249 FOREIGN KEY (status_id) REFERENCES public.issues_statuses(id);
 
 
 --
@@ -1879,6 +2188,14 @@ ALTER TABLE ONLY public.files_versions
 
 
 --
+-- Name: issues_project_statuses fk_rails_d9e3c0420a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_statuses
+    ADD CONSTRAINT fk_rails_d9e3c0420a FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: tenant_user_labels fk_rails_de79cf4997; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1940,6 +2257,14 @@ ALTER TABLE ONLY public.files_versions
 
 ALTER TABLE ONLY public.group_members
     ADD CONSTRAINT fk_rails_f45936ea8a FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
+-- Name: issues_project_priorities fk_rails_f507c716ee; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_project_priorities
+    ADD CONSTRAINT fk_rails_f507c716ee FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -2315,6 +2640,142 @@ CREATE POLICY groups_update ON public.groups FOR UPDATE TO appstdio_app USING ((
 
 
 --
+-- Name: issues_priorities; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.issues_priorities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: issues_priorities issues_priorities_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_priorities_delete ON public.issues_priorities FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_priorities issues_priorities_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_priorities_insert ON public.issues_priorities FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_priorities issues_priorities_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_priorities_select ON public.issues_priorities FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_priorities issues_priorities_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_priorities_update ON public.issues_priorities FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_priorities; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.issues_project_priorities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: issues_project_priorities issues_project_priorities_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_priorities_delete ON public.issues_project_priorities FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_priorities issues_project_priorities_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_priorities_insert ON public.issues_project_priorities FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_priorities issues_project_priorities_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_priorities_select ON public.issues_project_priorities FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_priorities issues_project_priorities_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_priorities_update ON public.issues_project_priorities FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_statuses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.issues_project_statuses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: issues_project_statuses issues_project_statuses_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_statuses_delete ON public.issues_project_statuses FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_statuses issues_project_statuses_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_statuses_insert ON public.issues_project_statuses FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_statuses issues_project_statuses_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_statuses_select ON public.issues_project_statuses FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_project_statuses issues_project_statuses_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_project_statuses_update ON public.issues_project_statuses FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_statuses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.issues_statuses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: issues_statuses issues_statuses_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_statuses_delete ON public.issues_statuses FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_statuses issues_statuses_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_statuses_insert ON public.issues_statuses FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_statuses issues_statuses_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_statuses_select ON public.issues_statuses FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_statuses issues_statuses_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_statuses_update ON public.issues_statuses FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
 -- Name: operators; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2531,6 +2992,7 @@ CREATE POLICY tenant_users_update ON public.tenant_users FOR UPDATE TO appstdio_
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215110000'),
 ('20261215100000'),
 ('20261210090000'),
 ('20261128100000'),

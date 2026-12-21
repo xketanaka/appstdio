@@ -4,6 +4,8 @@ class Project < ApplicationRecord
   belongs_to :tenant
   belongs_to :group
   has_many :visits, class_name: "ProjectVisit"
+  has_many :project_issue_statuses, -> { ordered }, class_name: "Issues::ProjectStatus", inverse_of: :project
+  has_many :project_issue_priorities, -> { ordered }, class_name: "Issues::ProjectPriority", inverse_of: :project
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -37,18 +39,94 @@ class Project < ApplicationRecord
   # 名前とラベルをグループに保存する。作るときはプロジェクトの行も作る。保存できなければ false で、
   # グループの誤りをプロジェクトの誤りとして持たせる（名前の訳を「プロジェクト名」にするため）。
   # 設定（可視性・プロジェクトドライブを使うか）は、渡したときだけ変える
+  # 作るときは、ステータスと優先度の一覧に「新しいプロジェクトで使う」ものを入れる（テンプレートができるまでのつなぎ）。
+  # 既定の優先度は、プールの既定。それが一覧に入らなければ最初のもの
   def save_with(name:, label_names:, visibility: self.visibility, drive_enabled: drive_enabled?)
     group.name = name
     self.visibility = visibility
+    creating = new_record?
     transaction do
       unless group.save_with_labels(label_names) && valid?
         group.errors.each { it.attribute == :name ? errors.add(:name, it.type, **it.options) : errors.add(:base, it.message) }
         raise ActiveRecord::Rollback
       end
       save!
+      if creating
+        Issues::Status.where(used_by_new_projects: true).ordered.each { add_issue_status!(it) }
+        priorities = Issues::Priority.where(used_by_new_projects: true).ordered.to_a
+        default = priorities.find(&:selected_by_default?) || priorities.first
+        priorities.each { add_issue_priority!(it, default: it == default) }
+      end
       sync_drive!(drive_enabled:)
       true
     end
+  end
+
+  # ステータスの一覧の最後に足す。初期ステータスがまだ無ければ、足したものを初期ステータスにする
+  def add_issue_status!(status)
+    project_issue_statuses.new(tenant:, status:, initial: !project_issue_statuses.exists?(initial: true)).place_last.save!
+  end
+
+  # プールに新しいステータスを作り、この一覧に足す。作れなければ false（誤りはステータスに残る）
+  def create_issue_status(status)
+    status.tenant = tenant
+    status.place_last
+    transaction do
+      raise ActiveRecord::Rollback unless status.save
+
+      add_issue_status!(status)
+      true
+    end
+  end
+
+  # 初期ステータスを替える。初期ステータスはプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す
+  def make_initial_issue_status!(project_issue_status)
+    transaction do
+      project_issue_statuses.where(initial: true).where.not(id: project_issue_status.id).update_all(initial: false)
+      project_issue_status.update!(initial: true)
+    end
+  end
+
+  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。外せなければ false
+  def remove_issue_status(project_issue_status)
+    return false if project_issue_status.initial?
+
+    project_issue_status.destroy!
+    true
+  end
+
+  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。消せなければ false
+  def delete_issue_status(status)
+    project_issue_status = project_issue_statuses.find_by!(status:)
+    return false if project_issue_status.initial? || !status.used_only_by?(self)
+
+    transaction do
+      project_issue_status.destroy!
+      status.destroy!
+    end
+    true
+  end
+
+  # 優先度の一覧の最後に足す。既定がまだ無ければ、足したものを既定にする
+  def add_issue_priority!(priority, default: !project_issue_priorities.exists?(selected_by_default: true))
+    project_issue_priorities.new(tenant:, priority:, selected_by_default: default).place_last.save!
+  end
+
+  # 既定の優先度を替える。既定はプロジェクトで1つ（部分一意インデックス）なので、先に今のものを外す
+  def make_default_issue_priority!(project_issue_priority)
+    transaction do
+      project_issue_priorities.where(selected_by_default: true).where.not(id: project_issue_priority.id)
+        .update_all(selected_by_default: false)
+      project_issue_priority.update!(selected_by_default: true)
+    end
+  end
+
+  # 優先度の一覧から外す。既定のものは外せない（別のものを既定にしてから外す）。外せなければ false
+  def remove_issue_priority(project_issue_priority)
+    return false if project_issue_priority.selected_by_default?
+
+    project_issue_priority.destroy!
+    true
   end
 
   # プロジェクトの中の「設定」から、設定だけを変える

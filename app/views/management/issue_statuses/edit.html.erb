@@ -1,0 +1,15 @@
+<% content_for :title do %><%= t(".title", name: @status.name_in_database) %><% end -%>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="mb-6 text-title"><%= t(".heading") %></h1>
+    <%= render "form", url: management_issue_status_path(@status), method: :patch %>
+
+    <%# どのプロジェクトも使っていないものだけ消せる %>
+    <% if @status.project_statuses.none? %>
+      <div class="mt-8 border-t border-slate-200 pt-4">
+        <%= button_to t(".destroy"), management_issue_status_path(@status), method: :delete, id: "destroy-issue-status",
+              class: "btn btn-danger" %>
+      </div>
+    <% end %>
+  </div>
+</div>

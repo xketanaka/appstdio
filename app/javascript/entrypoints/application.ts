@@ -39,4 +39,8 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeDropdowns(null)
 })
 
+// ダイアログの中の入力の誤りで出し直した画面は、ダイアログを開いたまま出す。
+// open 属性で開くとモーダルにならない（backdrop・フォーカスの閉じ込めが付かない）ので、showModal で開く
+document.querySelectorAll<HTMLDialogElement>("dialog[data-show-on-load]").forEach((dialog) => dialog.showModal())
+
 observeLoadMore()
