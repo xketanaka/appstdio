@@ -7,9 +7,11 @@ module Ops
     end
 
     def create
-      operator = Operator.active.find_by(email: params[:email].to_s.strip)&.authenticate(params[:password].to_s)
+      # 応答の速さから登録の有無が分からないよう authenticate_by で照合し（利用者側と同じ）、状態はその後で見る。
+      # 先に active で絞ると、停止中の人はパスワードを照合しない分だけ速く返り、停止中だと分かってしまう
+      operator = Operator.authenticate_by(email: params[:email].to_s.strip, password: params[:password].to_s)
 
-      if operator
+      if operator&.active?
         start_operator_session(operator)
         redirect_to(session.delete(:ops_return_to) || ops_root_path, notice: t("messages.logged_in"))
       else

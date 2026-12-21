@@ -75,6 +75,14 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
     assert_nil session[:operator_token]
   end
 
+  test "招待中の運営者は、パスワードが合ってもログインできない" do
+    @operator.update!(status: :invited)
+
+    post ops_login_path, params: { email: @operator.email, password: PASSWORD }
+    assert_response :unprocessable_entity
+    assert_nil session[:operator_token]
+  end
+
   test "パスワードを変えると、他の端末のログインは切れる" do
     login_as_operator(@operator)
     get ops_root_path
