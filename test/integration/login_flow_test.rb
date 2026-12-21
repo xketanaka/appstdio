@@ -79,9 +79,13 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", text: /メールアドレスまたはパスワードが違います/
   end
 
-  test "同じ IP アドレスから3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
+  test "同じ IP アドレスから同じアカウントへ3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
+    other = create_member(@tenant, email: "b@example.com", display_name: "Bさん", role: :member).user
+
     with_rate_limit_counting do
-      10.times { post login_path, params: { email: @user.email, password: "wrong-password" } }
+      # 大文字小文字を変えても同じアカウントとして数える
+      5.times { post login_path, params: { email: @user.email, password: "wrong-password" } }
+      5.times { post login_path, params: { email: @user.email.upcase, password: "wrong-password" } }
       assert_response :unprocessable_entity
 
       post login_path, params: { email: @user.email, password: PASSWORD }
@@ -89,9 +93,25 @@ class LoginFlowTest < ActionDispatch::IntegrationTest
       assert_select "[role=alert]", text: /しばらく受け付けません/
       assert_nil session[:user_token]
 
+      # 同じ IP アドレスでも、別のアカウントは巻き込まない
+      post login_path, params: { email: other.email, password: PASSWORD }
+      assert_redirected_to select_tenant_path
+      delete logout_path
+
       travel 3.minutes + 1.second
       post login_path, params: { email: @user.email, password: PASSWORD }
       assert_redirected_to select_tenant_path
+    end
+  end
+
+  test "同じ IP アドレスから、アカウントを替えながら3分に100回を超えて試すと受け付けない" do
+    with_rate_limit_counting do
+      100.times { post login_path, params: { email: "nobody#{it}@example.com", password: "wrong-password" } }
+      assert_response :unprocessable_entity
+
+      post login_path, params: { email: @user.email, password: PASSWORD }
+      assert_response :too_many_requests
+      assert_nil session[:user_token]
     end
   end
 

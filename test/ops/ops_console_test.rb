@@ -83,7 +83,8 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
     assert_nil session[:operator_token]
   end
 
-  test "同じ IP アドレスから3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
+  # 数え方の細かい決まりは利用者側（test/integration/login_flow_test.rb）で確かめる。同じ仕組みを入れていること
+  test "同じ IP アドレスから同じアカウントへ3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
     with_rate_limit_counting do
       10.times { post ops_login_path, params: { email: @operator.email, password: "wrong-password" } }
       assert_response :unprocessable_entity
