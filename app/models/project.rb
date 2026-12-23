@@ -6,6 +6,7 @@ class Project < ApplicationRecord
   has_many :visits, class_name: "ProjectVisit"
   has_many :project_issue_statuses, -> { ordered }, class_name: "Issues::ProjectStatus", inverse_of: :project
   has_many :project_issue_priorities, -> { ordered }, class_name: "Issues::ProjectPriority", inverse_of: :project
+  has_many :issues, class_name: "Issues::Issue"
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -164,6 +165,14 @@ class Project < ApplicationRecord
 
   def reactivate
     group.reactivate
+  end
+
+  # 課題の担当者の候補。プロジェクトを使える人全員（doc/issues.md の「実働メンバー」）で、メンバーを先に、
+  # それぞれ表示名の順。利用停止中・削除済みの人は出さない
+  def assignee_candidates
+    member_ids = group.group_members.pluck(:tenant_user_id)
+    users = visibility_internal? ? TenantUser.enrolled : TenantUser.enrolled.where(id: member_ids)
+    users.to_a.sort_by { [member_ids.include?(it.id) ? 0 : 1, it.display_name, it.id] }
   end
 
   # 画面に並べるメンバー。プロジェクト管理者（グループ管理者）を先に、それぞれ表示名の順。利用停止中の人は出さない

@@ -9,6 +9,7 @@ module Issues
 
     belongs_to :tenant
     has_many :project_statuses, class_name: "Issues::ProjectStatus", dependent: :restrict_with_error
+    has_many :issues, class_name: "Issues::Issue", dependent: :restrict_with_error
 
     # カテゴリは全プロジェクト共通で固定。接頭辞が無いと、スコープ open が Kernel#open とぶつかる
     enum :category, { open: "open", in_progress: "in_progress", closed: "closed" }, prefix: true, validate: true

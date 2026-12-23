@@ -4,7 +4,7 @@ module ProjectContext
 
   included do
     before_action :projects_enabled_required
-    helper_method :project_manageable?, :recent_projects
+    helper_method :project_manageable?, :project_issues_enabled?, :recent_projects
   end
 
   private

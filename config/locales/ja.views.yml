@@ -14,7 +14,13 @@ ja:
       switcher: "プロジェクトを切り替える"
       recent: "最近開いたプロジェクト"
       all: "すべてのプロジェクト"
+      issues: "課題"
       settings: "設定"
+    project_issues:
+      views:
+        open: "未完了"
+        mine: "自分の担当"
+        all: "すべて"
 
   sessions:
     new:
@@ -62,6 +68,43 @@ ja:
       members:
         heading: "メンバー（%{count}人）"
         leader: "プロジェクト管理者"
+    issues:
+      index:
+        title: "課題（%{view}） - %{name}"
+        new: "課題を追加"
+        empty:
+          open: "未完了の課題はありません。"
+          mine: "担当している未完了の課題はありません。"
+          all: "課題はありません。"
+      show:
+        title: "#%{number} %{title} - %{name}"
+        back: "« 課題一覧へ戻る"
+        edit: "編集"
+        delete: "削除"
+        unassigned: "未設定"
+        no_due_on: "未設定"
+        created: "%{name}（%{at}）"
+        no_description: "本文はありません。"
+        dialog:
+          title: "課題を削除"
+          message: "#%{number} を削除しますか？ 削除すると元に戻せません。番号は使い回しません。"
+          cancel: "キャンセル"
+          submit: "削除する"
+      new:
+        title: "課題を追加 - %{name}"
+        heading: "課題を追加"
+        submit: "追加する"
+      create:
+        done: "#%{number} を追加しました。"
+      edit:
+        title: "#%{number} の編集 - %{name}"
+        heading: "#%{number} の編集"
+      destroy:
+        done: "#%{number} を削除しました。"
+      form:
+        description_hint: "Markdown で書けます。改行はそのまま改行になり、URL はリンクになります。"
+        unassigned: "未設定"
+        cancel: "キャンセル"
     settings:
       show:
         title: "設定 - %{name}"
@@ -666,6 +709,9 @@ ja:
         enabled:
           "true": "利用する"
           "false": "利用しない"
+        author_can_delete:
+          "true": "プロジェクト管理者・テナントの管理者と、作成者が削除できる"
+          "false": "プロジェクト管理者・テナントの管理者だけが削除できる"
         version_retention_days: "最新でなくなってから %{count} 日"
         invitation_expiry_days: "招待メールを送ってから %{count} 日"
         unlimited: "無制限"
@@ -676,6 +722,7 @@ ja:
         remove_logo: "ロゴを削除する"
         projects_enabled: "プロジェクト機能を利用する"
         issues_enabled: "課題管理を利用する"
+        issues_author_can_delete: "作成者が自分の課題を削除できる"
         files_enabled: "ファイル管理を利用する"
         unlimited: "無制限"
         days: "日"
@@ -690,6 +737,7 @@ ja:
           logo: "PNG・JPEG・GIF・WebP、%{size}MB まで。タイトルラベルの左に表示します。"
           projects_enabled: "利用するにすると、メニューに「プロジェクト」が出ます。利用しないにしても、プロジェクトは有効なまま残り、選択可能なグループとして表示され続けます。止めるときは、先にプロジェクト管理で各プロジェクトを利用停止してください。"
           issues_enabled: "プロジェクト機能も利用するときだけ使えます。プロジェクトごとに使うかは、各プロジェクトの設定で選べます。利用しないにすると、メニューから「課題管理設定」が消え、どのプロジェクトでも課題管理を使えなくなります。登録したものは削除されません。"
+          issues_author_can_delete: "課題は、プロジェクト管理者とテナントの管理者が削除できます。オンにすると、課題を作った人も自分の課題を削除できます。削除した課題は元に戻せません。"
           files_enabled: "利用しないにすると、メニューから「ファイル」が消え、ファイルの画面を開けなくなります。保存されているファイルは削除されません。"
           version_retention_days: "ファイルの古い版の中身を残す日数です。新しい版ができて最新でなくなった日から数えます。最新の版は日数に関わらず残ります。空にすると無制限です。短くすると、すでに日数を過ぎた古い版は翌朝までに削除され、元に戻せません。"
           invitation_expiry_days: "新しく加えた人が、招待メールの URL でパスワードを決められる日数です（1〜30日）。招待メールを送った日時から数えます。変えると、送り済みの招待にも新しい日数が当てはまります。他の組織ですでに使っている人は、期限なしで組織の選択から参加できます。"

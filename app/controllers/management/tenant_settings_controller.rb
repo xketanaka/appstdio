@@ -17,6 +17,7 @@ module Management
       @files_setting.enabled = params[:files_enabled] == "1"
       @files_setting.version_retention_days = params[:version_retention_days].presence
       @issues_setting.enabled = params[:issues_enabled] == "1"
+      @issues_setting.author_can_delete = params[:issues_author_can_delete] == "1"
 
       if @setting.save_with(@files_setting, @issues_setting)
         # 利用しないにしてもプロジェクトのグループの状態は変えないので、残っているものを知らせる

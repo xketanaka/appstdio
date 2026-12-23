@@ -1,0 +1,13 @@
+<%# プロジェクトの課題の画面。2列目に一覧の見方を出す。@view は一覧のときだけ入る %>
+<% content_for :pane_title, t("layouts.project.issues") %>
+<% content_for :pane_summary, @view ? t(".views.#{@view}") : t("layouts.project.issues") %>
+<% content_for :pane do %>
+  <nav aria-label="<%= t("layouts.project.issues") %>">
+    <% Projects::IssuesController::VIEWS.each do |view| %>
+      <% current = @view == view %>
+      <%= link_to t(".views.#{view}"), project_issues_path(@project, view:),
+            "aria-current": (current ? "page" : nil), class: class_names("nav-item", "nav-item-current": current) %>
+    <% end %>
+  </nav>
+<% end %>
+<%= render template: "layouts/project" %>

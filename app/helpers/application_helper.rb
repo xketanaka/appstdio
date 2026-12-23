@@ -50,6 +50,33 @@ module ApplicationHelper
     safe_join(buttons)
   end
 
+  MARKDOWN_OPTIONS = {
+    render: { hardbreaks: true, unsafe: false },
+    extension: { autolink: true, table: true, strikethrough: true, tasklist: true, tagfilter: true },
+  }.freeze
+  MARKDOWN_TAGS = %w[h1 h2 h3 h4 h5 h6 p br hr a ul ol li input table thead tbody tr th td del em strong code pre blockquote].freeze
+  MARKDOWN_ATTRIBUTES = %w[href type checked disabled start].freeze
+  # 変換した HTML にはクラスを付けられないので、入れ物から子孫の要素を指して見た目を付ける
+  MARKDOWN_CLASS = [
+    "text-sm leading-relaxed break-words [&>*+*]:mt-3",
+    "[&_h1]:text-xl [&_h1]:font-medium [&_h2]:text-lg [&_h2]:font-medium [&_h3]:font-semibold [&_h4]:font-semibold",
+    "[&_a]:text-primary-700 [&_a]:underline",
+    "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_li:has(>input)]:list-none",
+    "[&_blockquote]:border-l-4 [&_blockquote]:border-slate-200 [&_blockquote]:pl-3 [&_blockquote]:text-slate-600",
+    "[&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:text-[0.9em]",
+    "[&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-slate-100 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+    "[&_hr]:border-slate-200 [&_table]:border-collapse",
+    "[&_th]:border [&_th]:border-slate-200 [&_th]:bg-canvas [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium",
+    "[&_td]:border [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-1",
+  ].join(" ").freeze
+
+  # Markdown（GFM）を HTML にする（課題の本文など）。GitHub の課題と同じく、改行はそのまま改行にし、URL はリンクにする。
+  # 書かれた生の HTML は commonmarker が捨て、残りも許したタグと属性だけにする
+  def markdown(text)
+    html = Commonmarker.to_html(text, options: MARKDOWN_OPTIONS, plugins: { syntax_highlighter: nil })
+    tag.div(sanitize(html, tags: MARKDOWN_TAGS, attributes: MARKDOWN_ATTRIBUTES), class: MARKDOWN_CLASS)
+  end
+
   # ステータスのカテゴリのバッジ。既定のステータスとカテゴリは同じ名前（未着手・完了）があるので、分類であることを添える
   def issue_status_category(status)
     category = t("enums.issues/status.category.#{status.category}")

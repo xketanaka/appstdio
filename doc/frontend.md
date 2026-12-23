@@ -265,6 +265,10 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 開いているメニューの項目は `Management::BaseController#menu_item` が決める。ステータス・優先度の
 追加や編集の画面も「課題管理設定」の中として示すため、`controller_name` をそのまま使わない。
 
+プロジェクトの中の画面（`layouts/project`）は、帯の右に同じ形の2列目を置ける。`:pane_title`・`:pane_summary`・
+`:pane` を渡したときだけ出す。課題の画面は `layouts/project_issues` で渡し、`project_issues → project → application`
+と入れ子になる。
+
 ファイル画面は Vue.js のアプリなので、このレイアウトを使わず同じ枠を `app/javascript/files/App.vue` に
 自分で描いている。**枠の見た目を変えるときは両方を直すこと。**
 

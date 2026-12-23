@@ -1,0 +1,18 @@
+<% @issues.each do |issue| %>
+  <tr class="border-t border-slate-100 first:border-t-0 hover:bg-canvas">
+    <td class="px-3 py-2.5 whitespace-nowrap text-slate-500"><%= t("labels.issue_number", number: issue.number) %></td>
+    <td class="px-3 py-2.5">
+      <%= link_to issue.title, project_issue_path(@project, issue), class: "break-words text-primary-700 hover:underline" %>
+      <span class="mt-0.5 block text-xs text-slate-500 md:hidden">
+        <%= [issue.status.name, issue.assignee&.display_name].compact.join(" ・ ") %>
+      </span>
+    </td>
+    <td class="hidden px-3 py-2.5 whitespace-nowrap md:table-cell"><%= issue.status.name %></td>
+    <td class="hidden px-3 py-2.5 whitespace-nowrap lg:table-cell"><%= issue.priority.name %></td>
+    <td class="hidden px-3 py-2.5 md:table-cell"><%= issue.assignee&.display_name %></td>
+    <td class="hidden px-3 py-2.5 whitespace-nowrap lg:table-cell"><%= date_to_s(issue.due_on) %></td>
+  </tr>
+<% end %>
+<% if @next_page %>
+  <%= render "management/groups/load_more", colspan: 6, url: project_issues_path(@project, view: @view, page: @next_page) %>
+<% end %>

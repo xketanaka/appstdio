@@ -10,6 +10,7 @@ module Issues
 
     belongs_to :tenant
     has_many :project_priorities, class_name: "Issues::ProjectPriority", dependent: :restrict_with_error
+    has_many :issues, class_name: "Issues::Issue", dependent: :restrict_with_error
 
     validates :name, presence: true, length: { maximum: 50 }, uniqueness: { scope: :tenant_id }
 

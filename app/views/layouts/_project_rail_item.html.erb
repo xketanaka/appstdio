@@ -1,0 +1,9 @@
+<%# locals: (id:, label:, path:, current:, icon:) %>
+<%# プロジェクトの中の帯の1項目。icon はアイコンの svg %>
+<%= link_to path, id:, "aria-current": (current ? "page" : nil),
+      class: class_names("group/item flex w-16 flex-col items-center gap-1 text-center text-xs leading-[1.3] text-slate-700",
+        "font-semibold text-primary-900": current) do %>
+  <span class="<%= class_names("flex h-8 w-14 items-center justify-center rounded-full",
+                     current ? "bg-primary-100" : "group-hover/item:bg-slate-900/5") %>"><%= icon %></span>
+  <span class="max-w-12"><%= label %></span>
+<% end %>

@@ -19,6 +19,9 @@ gem "bcrypt", "~> 3.1.7"
 # 読み込むと libvips を探すので、使う所（AvatarImage）で require する
 gem "ruby-vips", "~> 2.3", require: false
 
+# 課題の本文の Markdown（GFM）を HTML にする。Rust の comrak を使うので、ビルド済みの gem が入る
+gem "commonmarker", "~> 3.1"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[windows jruby]
 

@@ -76,6 +76,7 @@ Rails.application.routes.draw do
     resources :projects, only: [:index, :show] do
       get :resume, on: :collection
       resource :settings, only: [:show, :update], module: :projects
+      resources :issues, param: :number, module: :projects
       resources :project_issue_statuses, path: "settings/statuses", module: :projects, only: [:create, :destroy] do
         member do
           patch :move

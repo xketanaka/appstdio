@@ -1,0 +1,39 @@
+<%# locals: (url:, method:, submit:, cancel_path:) %>
+<%= render "partial/errors", object: @issue %>
+
+<%= form_with model: @issue, url:, method:, id: "issue-form" do |f| %>
+  <div class="mb-5">
+    <%= f.label :title, class: "mb-1.5 block text-sm font-semibold" %>
+    <%= f.text_field :title, autocomplete: "off", required: true, maxlength: 255, class: "input" %>
+  </div>
+
+  <div class="mb-5">
+    <%= f.label :description, class: "mb-1.5 block text-sm font-semibold" %>
+    <%= f.text_area :description, rows: 12, class: "input" %>
+    <p class="mt-1 text-xs text-slate-500"><%= t(".description_hint") %></p>
+  </div>
+
+  <div class="mb-8 grid gap-5 sm:grid-cols-2">
+    <div>
+      <%= f.label :status_id, class: "mb-1.5 block text-sm font-semibold" %>
+      <%= f.select :status_id, @status_choices, {}, class: "input" %>
+    </div>
+    <div>
+      <%= f.label :priority_id, class: "mb-1.5 block text-sm font-semibold" %>
+      <%= f.select :priority_id, @priority_choices, {}, class: "input" %>
+    </div>
+    <div>
+      <%= f.label :assignee_id, class: "mb-1.5 block text-sm font-semibold" %>
+      <%= f.select :assignee_id, @assignee_choices, { include_blank: t(".unassigned") }, class: "input" %>
+    </div>
+    <div>
+      <%= f.label :due_on, class: "mb-1.5 block text-sm font-semibold" %>
+      <%= f.date_field :due_on, class: "input" %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-slate-200 pt-4">
+    <%= f.submit submit, class: "btn btn-primary" %>
+    <%= link_to t(".cancel"), cancel_path, class: "text-sm whitespace-nowrap text-slate-600 hover:underline" %>
+  </div>
+<% end %>

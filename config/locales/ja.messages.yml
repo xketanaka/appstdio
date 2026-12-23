@@ -10,6 +10,7 @@ ja:
     switch_tenant: "テナントを切り替える"
   labels:
     issue_status_category: "分類：%{category}"
+    issue_number: "#%{number}"
   messages:
     logged_in: "ログインしました。"
     logged_out: "ログアウトしました。"
