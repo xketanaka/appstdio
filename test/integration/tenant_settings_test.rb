@@ -120,9 +120,11 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
 
     get edit_management_tenant_setting_path
     checkboxes = css_select("#tenant-setting-form input[type=checkbox]").map { it["name"] }
-    assert_equal checkboxes.index("files_enabled") - 1, checkboxes.index("projects_enabled")
+    start = checkboxes.index("projects_enabled")
+    assert_equal %w[projects_enabled issues_enabled files_enabled], checkboxes[start, 3]
 
-    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, projects_enabled: "1", files_enabled: "1" }
+    patch management_tenant_setting_path,
+      params: { tenant_setting: { title_label: "" }, projects_enabled: "1", issues_enabled: "1", files_enabled: "1" }
     assert_predicate setting, :projects_enabled?
     follow_redirect!
 
@@ -140,6 +142,34 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     assert_not_predicate setting, :projects_enabled?
     # 利用しないに戻しても、「プロジェクト」グループは消さない
     TenantContext.switch(tenant: @tenant) { assert Group.project_root.exists? }
+  end
+
+  test "課題管理は既定で利用し、利用しないにすると管理メニューから課題管理設定を消して開けなくする" do
+    update_setting(projects_enabled: true)
+    get management_tenant_setting_path
+    assert_select "#tenant-features dt", text: "課題管理" do |dt|
+      assert_equal "利用する", dt.first.next_element.text.strip
+    end
+
+    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, projects_enabled: "1", files_enabled: "1" }
+    assert_not_predicate issues_setting, :enabled?
+    follow_redirect!
+    assert_select "#tenant-features dt", text: "課題管理" do |dt|
+      assert_equal "利用しない", dt.first.next_element.text.strip
+    end
+    assert_select "#side-pane nav", text: /プロジェクト管理/
+    assert_select "#side-pane nav", text: /課題管理設定/, count: 0
+    get management_issue_settings_path
+    assert_response :not_found
+  end
+
+  test "課題管理を利用するにしていても、プロジェクト機能を利用しないなら課題管理設定は出さない" do
+    assert_predicate issues_setting, :enabled?
+
+    get management_tenant_setting_path
+    assert_select "#side-pane nav", text: /課題管理設定/, count: 0
+    get management_issue_settings_path
+    assert_response :not_found
   end
 
   test "利用しないにしたとき、有効なプロジェクトが残っていれば、止め方を案内する" do
@@ -191,6 +221,10 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
 
   def files_setting
     TenantContext.switch(tenant: @tenant) { Files::Setting.find_by!(tenant: @tenant) }
+  end
+
+  def issues_setting
+    TenantContext.switch(tenant: @tenant) { Issues::Setting.find_by!(tenant: @tenant) }
   end
 
   def update_setting(**attributes)

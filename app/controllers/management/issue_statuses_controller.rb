@@ -1,7 +1,7 @@
 module Management
   # ステータスのプールの追加・編集・削除・並べ替え。カテゴリを変えられるのはここ（テナントの管理者）だけ
   class IssueStatusesController < BaseController
-    before_action :projects_enabled_required
+    before_action :issues_enabled_required
     before_action :set_status, except: [:new, :create]
 
     def new

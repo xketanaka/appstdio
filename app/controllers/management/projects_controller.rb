@@ -134,6 +134,7 @@ module Management
       {
         visibility: (project[:visibility].to_s if project.key?(:visibility)),
         drive_enabled: (ActiveModel::Type::Boolean.new.cast(project[:drive_enabled]) if project.key?(:drive_enabled)),
+        issues_enabled: (ActiveModel::Type::Boolean.new.cast(project[:issues_enabled]) if project.key?(:issues_enabled)),
       }.compact
     end
 

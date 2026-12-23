@@ -1,7 +1,7 @@
 module Management
   # 優先度の追加・編集・削除・並べ替えと、既定の切り替え
   class IssuePrioritiesController < BaseController
-    before_action :projects_enabled_required
+    before_action :issues_enabled_required
     before_action :set_priority, except: [:new, :create]
 
     def new

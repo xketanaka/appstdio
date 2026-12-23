@@ -2,10 +2,8 @@
 <nav aria-label="<%= t(".label") %>">
   <%# グループ管理者（テナントの管理者でない）にはグループ管理だけを出す %>
   <% items = { users: management_users_path, groups: management_groups_path } %>
-  <% if current_tenant.setting.projects_enabled? %>
-    <% items[:projects] = management_projects_path %>
-    <% items[:issue_settings] = management_issue_settings_path %>
-  <% end %>
+  <% items[:projects] = management_projects_path if current_tenant.setting.projects_enabled? %>
+  <% items[:issue_settings] = management_issue_settings_path if current_tenant.issues_enabled? %>
   <% items[:tenant_settings] = management_tenant_setting_path %>
   <% items = items.slice(:groups) unless current_tenant_user.admin_or_owner? %>
   <% items.each do |key, path| %>

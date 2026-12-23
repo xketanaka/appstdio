@@ -3,6 +3,7 @@ class Tenant < ApplicationRecord
   has_many :users, through: :tenant_users
   has_one :setting, class_name: "TenantSetting", dependent: :destroy
   has_one :files_setting, class_name: "Files::Setting", dependent: :destroy
+  has_one :issues_setting, class_name: "Issues::Setting", dependent: :destroy
   belongs_to :suspended_by, class_name: "Operator", optional: true
 
   enum :status, { active: "active", suspended: "suspended" }, validate: true
@@ -23,6 +24,7 @@ class Tenant < ApplicationRecord
         Group.create!(tenant: tenant, kind: :everyone, name: I18n.t("groups.everyone"))
         TenantSetting.create!(tenant: tenant)
         Files::Setting.create!(tenant: tenant, enabled: true)
+        Issues::Setting.create!(tenant: tenant, enabled: true)
         Issues::Status.setup!(tenant)
         Issues::Priority.setup!(tenant)
       end
@@ -52,6 +54,11 @@ class Tenant < ApplicationRecord
 
     TenantContext.switch(tenant: owner.tenant) { owner.send_invitation!(by: nil) }
     owner.tenant
+  end
+
+  # 課題管理を使えるか。課題はプロジェクトの中にしか無いので、プロジェクト機能も利用するときだけ
+  def issues_enabled?
+    setting.projects_enabled? && issues_setting.enabled?
   end
 
   # 運営者画面からだけ呼ぶ。tenants には RLS が無いので、利用者側から書き換えないこと

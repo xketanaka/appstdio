@@ -10,16 +10,20 @@ module Projects
     layout "project"
 
     def show
-      @issue_settings = Issues::ProjectSettings.new(@project)
+      @issue_settings = Issues::ProjectSettings.new(@project) if project_issues_enabled?
     end
 
     def update
       settings = params.fetch(:project, {})
-      drive_enabled = ActiveModel::Type::Boolean.new.cast(settings[:drive_enabled])
-      if @project.update_settings(visibility: settings[:visibility].to_s, drive_enabled:)
+      boolean = ActiveModel::Type::Boolean.new
+      attributes = { visibility: settings[:visibility].to_s }
+      # 組織でファイル管理・課題管理を利用しないときは欄を出さないので、送られてこなければ変えない
+      attributes[:drive_enabled] = boolean.cast(settings[:drive_enabled]) if settings.key?(:drive_enabled)
+      attributes[:issues_enabled] = boolean.cast(settings[:issues_enabled]) if settings.key?(:issues_enabled)
+      if @project.update_settings(**attributes)
         redirect_to project_settings_path(@project), notice: t("messages.saved")
       else
-        @issue_settings = Issues::ProjectSettings.new(@project)
+        @issue_settings = Issues::ProjectSettings.new(@project) if project_issues_enabled?
         render :show, status: :unprocessable_entity
       end
     end

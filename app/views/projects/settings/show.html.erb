@@ -13,191 +13,193 @@
       </div>
     <% end %>
 
-    <h2 id="issue-settings" class="mt-12 text-lg font-medium"><%= t(".issues.heading") %></h2>
+    <%# 課題管理を使わないときは、コントローラが @issue_settings を用意しない %>
+    <% if (settings = @issue_settings) %>
+      <h2 id="issue-settings" class="mt-12 text-lg font-medium"><%= t(".issues.heading") %></h2>
 
-    <% settings = @issue_settings %>
-    <section id="project-statuses" class="mt-4">
-      <div class="mb-1 flex items-center justify-between gap-4">
-        <h3 class="text-sm font-semibold"><%= t(".statuses.heading") %></h3>
-        <%= button_tag t(".statuses.add"), type: "button", id: "add-project-status", class: "btn btn-secondary btn-sm",
-              commandfor: "add-status-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
-      </div>
-      <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
+      <section id="project-statuses" class="mt-4">
+        <div class="mb-1 flex items-center justify-between gap-4">
+          <h3 class="text-sm font-semibold"><%= t(".statuses.heading") %></h3>
+          <%= button_tag t(".statuses.add"), type: "button", id: "add-project-status", class: "btn btn-secondary btn-sm",
+                commandfor: "add-status-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
+        </div>
+        <p class="mb-3 text-xs text-slate-500"><%= t(".statuses.hint") %></p>
 
-      <table class="w-full text-sm">
-        <tbody>
-          <% settings.project_statuses.each_with_index do |project_status, index| %>
-            <% status = project_status.status %>
-            <tr class="border-t border-slate-100">
-              <td class="py-2.5 pr-3">
-                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span><%= status.name %></span>
-                  <%= issue_status_category(status) %>
-                  <% if project_status.initial? %>
-                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".statuses.initial") %></span>
+        <table class="w-full text-sm">
+          <tbody>
+            <% settings.project_statuses.each_with_index do |project_status, index| %>
+              <% status = project_status.status %>
+              <tr class="border-t border-slate-100">
+                <td class="py-2.5 pr-3">
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span><%= status.name %></span>
+                    <%= issue_status_category(status) %>
+                    <% if project_status.initial? %>
+                      <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".statuses.initial") %></span>
+                    <% end %>
+                  </span>
+                  <% if status.description.present? %>
+                    <span class="mt-0.5 block text-xs text-slate-500"><%= status.description %></span>
                   <% end %>
-                </span>
-                <% if status.description.present? %>
-                  <span class="mt-0.5 block text-xs text-slate-500"><%= status.description %></span>
-                <% end %>
-              </td>
-              <td class="w-10 py-2.5">
-                <%= row_menu(t(".statuses.actions", name: status.name)) do %>
-                  <%# 外せない・直せないものも項目は出し、押した後に理由を知らせる %>
-                  <% if project_status.initial? %>
-                    <%= row_menu_disabled t(".statuses.make_initial") %>
-                  <% else %>
-                    <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_issue_status_path(@project, project_status),
-                          method: :patch %>
+                </td>
+                <td class="w-10 py-2.5">
+                  <%= row_menu(t(".statuses.actions", name: status.name)) do %>
+                    <%# 外せない・直せないものも項目は出し、押した後に理由を知らせる %>
+                    <% if project_status.initial? %>
+                      <%= row_menu_disabled t(".statuses.make_initial") %>
+                    <% else %>
+                      <%= row_menu_button t(".statuses.make_initial"), make_initial_project_project_issue_status_path(@project, project_status),
+                            method: :patch %>
+                    <% end %>
+                    <%= row_menu_move_buttons move_project_project_issue_status_path(@project, project_status),
+                          first: index.zero?, last: index == settings.project_statuses.size - 1 %>
+                    <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
+                    <%= row_menu_button t(".statuses.remove"), project_project_issue_status_path(@project, project_status),
+                          method: :delete %>
                   <% end %>
-                  <%= row_menu_move_buttons move_project_project_issue_status_path(@project, project_status),
-                        first: index.zero?, last: index == settings.project_statuses.size - 1 %>
-                  <%= row_menu_link t(".statuses.edit"), edit_project_issue_status_path(@project, status) %>
-                  <%= row_menu_button t(".statuses.remove"), project_project_issue_status_path(@project, project_status),
-                        method: :delete %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+
+        <%# 「既存から選ぶ」「新しく作る」の切り替えは、選んだラジオボタンに合わせて CSS（has）で欄を出し分ける。
+            作れなかったときは、data-show-on-load で開いたまま出し直す（app/javascript/entrypoints/application.ts） %>
+        <% new_status = settings.new_status %>
+        <% creating = settings.available_statuses.empty? || new_status.errors.any? %>
+        <%= tag.dialog id: "add-status-dialog", "aria-labelledby": "add-status-dialog-title",
+              data: { show_on_load: new_status.errors.any? || nil },
+              class: "m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40" do %>
+          <h2 id="add-status-dialog-title" class="text-lg font-medium"><%= t(".statuses.dialog.title") %></h2>
+          <%= form_with url: project_project_issue_statuses_path(@project), id: "add-project-status-form", class: "group/add mt-4" do %>
+            <%= render "partial/errors", object: new_status %>
+
+            <fieldset class="mb-5">
+              <legend class="sr-only"><%= t(".statuses.dialog.mode") %></legend>
+              <div class="flex flex-wrap gap-x-6 gap-y-2">
+                <% if settings.available_statuses.any? %>
+                  <label class="flex items-center gap-2 text-sm">
+                    <%= radio_button_tag :mode, "existing", !creating, id: "add-status-mode-existing" %>
+                    <%= t(".statuses.dialog.existing") %>
+                  </label>
                 <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-
-      <%# 「既存から選ぶ」「新しく作る」の切り替えは、選んだラジオボタンに合わせて CSS（has）で欄を出し分ける。
-          作れなかったときは、data-show-on-load で開いたまま出し直す（app/javascript/entrypoints/application.ts） %>
-      <% new_status = settings.new_status %>
-      <% creating = settings.available_statuses.empty? || new_status.errors.any? %>
-      <%= tag.dialog id: "add-status-dialog", "aria-labelledby": "add-status-dialog-title",
-            data: { show_on_load: new_status.errors.any? || nil },
-            class: "m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40" do %>
-        <h2 id="add-status-dialog-title" class="text-lg font-medium"><%= t(".statuses.dialog.title") %></h2>
-        <%= form_with url: project_project_issue_statuses_path(@project), id: "add-project-status-form", class: "group/add mt-4" do %>
-          <%= render "partial/errors", object: new_status %>
-
-          <fieldset class="mb-5">
-            <legend class="sr-only"><%= t(".statuses.dialog.mode") %></legend>
-            <div class="flex flex-wrap gap-x-6 gap-y-2">
-              <% if settings.available_statuses.any? %>
                 <label class="flex items-center gap-2 text-sm">
-                  <%= radio_button_tag :mode, "existing", !creating, id: "add-status-mode-existing" %>
-                  <%= t(".statuses.dialog.existing") %>
+                  <%= radio_button_tag :mode, "new", creating, id: "add-status-mode-new" %>
+                  <%= t(".statuses.dialog.new") %>
                 </label>
-              <% end %>
-              <label class="flex items-center gap-2 text-sm">
-                <%= radio_button_tag :mode, "new", creating, id: "add-status-mode-new" %>
-                <%= t(".statuses.dialog.new") %>
-              </label>
-            </div>
-          </fieldset>
-
-          <% if settings.available_statuses.any? %>
-            <div class="hidden group-has-[#add-status-mode-existing:checked]/add:block">
-              <%= label_tag :status_id, Issues::Status.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
-              <%= select_tag :status_id,
-                    options_for_select(settings.available_statuses.map { [t(".statuses.option", name: it.name, category: t("enums.issues/status.category.#{it.category}")), it.id] }),
-                    class: "input" %>
-              <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.existing_hint") %></p>
-            </div>
-          <% end %>
-
-          <%= fields_for :issues_status, new_status do |f| %>
-            <div class="hidden group-has-[#add-status-mode-new:checked]/add:block">
-              <div class="mb-5">
-                <%= f.label :name, class: "mb-1.5 block text-sm font-semibold" %>
-                <%= f.text_field :name, autocomplete: "off", class: "input" %>
               </div>
-              <fieldset class="mb-5">
-                <legend class="mb-2 text-sm font-semibold"><%= Issues::Status.human_attribute_name(:category) %></legend>
-                <div class="flex flex-wrap gap-x-6 gap-y-2">
-                  <% Issues::Status.categories.each_key do |category| %>
-                    <label class="flex items-center gap-2 text-sm">
-                      <%= f.radio_button :category, category %>
-                      <%= t("enums.issues/status.category.#{category}") %>
-                    </label>
-                  <% end %>
+            </fieldset>
+
+            <% if settings.available_statuses.any? %>
+              <div class="hidden group-has-[#add-status-mode-existing:checked]/add:block">
+                <%= label_tag :status_id, Issues::Status.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
+                <%= select_tag :status_id,
+                      options_for_select(settings.available_statuses.map { [t(".statuses.option", name: it.name, category: t("enums.issues/status.category.#{it.category}")), it.id] }),
+                      class: "input" %>
+                <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.existing_hint") %></p>
+              </div>
+            <% end %>
+
+            <%= fields_for :issues_status, new_status do |f| %>
+              <div class="hidden group-has-[#add-status-mode-new:checked]/add:block">
+                <div class="mb-5">
+                  <%= f.label :name, class: "mb-1.5 block text-sm font-semibold" %>
+                  <%= f.text_field :name, autocomplete: "off", class: "input" %>
                 </div>
-                <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.category_hint") %></p>
-              </fieldset>
-              <div>
-                <%= f.label :description, class: "mb-1.5 block text-sm font-semibold" %>
-                <%= f.text_field :description, autocomplete: "off", class: "input" %>
-                <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.description_hint") %></p>
+                <fieldset class="mb-5">
+                  <legend class="mb-2 text-sm font-semibold"><%= Issues::Status.human_attribute_name(:category) %></legend>
+                  <div class="flex flex-wrap gap-x-6 gap-y-2">
+                    <% Issues::Status.categories.each_key do |category| %>
+                      <label class="flex items-center gap-2 text-sm">
+                        <%= f.radio_button :category, category %>
+                        <%= t("enums.issues/status.category.#{category}") %>
+                      </label>
+                    <% end %>
+                  </div>
+                  <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.category_hint") %></p>
+                </fieldset>
+                <div>
+                  <%= f.label :description, class: "mb-1.5 block text-sm font-semibold" %>
+                  <%= f.text_field :description, autocomplete: "off", class: "input" %>
+                  <p class="mt-1 text-xs text-slate-500"><%= t(".statuses.dialog.description_hint") %></p>
+                </div>
+                <p class="mt-4 text-xs text-slate-500"><%= t(".statuses.dialog.new_hint") %></p>
               </div>
-              <p class="mt-4 text-xs text-slate-500"><%= t(".statuses.dialog.new_hint") %></p>
-            </div>
-          <% end %>
+            <% end %>
 
-          <div class="mt-6 flex justify-end gap-2">
-            <%= button_tag t(".statuses.dialog.cancel"), type: "button", class: "btn btn-secondary",
-                  commandfor: "add-status-dialog", command: "close" %>
-            <%= button_tag t(".statuses.dialog.submit"), class: "btn btn-primary" %>
-          </div>
-        <% end %>
-      <% end %>
-    </section>
-
-    <section id="project-priorities" class="mt-10">
-      <div class="mb-1 flex items-center justify-between gap-4">
-        <h3 class="text-sm font-semibold"><%= t(".priorities.heading") %></h3>
-        <%= button_tag t(".priorities.add"), type: "button", id: "add-project-priority", class: "btn btn-secondary btn-sm",
-              commandfor: "add-priority-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
-      </div>
-      <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
-
-      <table class="w-full text-sm">
-        <tbody>
-          <% settings.project_priorities.each_with_index do |project_priority, index| %>
-            <tr class="border-t border-slate-100">
-              <td class="py-2.5 pr-3">
-                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span><%= project_priority.name %></span>
-                  <% if project_priority.selected_by_default? %>
-                    <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".priorities.default") %></span>
-                  <% end %>
-                </span>
-              </td>
-              <td class="w-10 py-2.5">
-                <%= row_menu(t(".priorities.actions", name: project_priority.name)) do %>
-                  <% if project_priority.selected_by_default? %>
-                    <%= row_menu_disabled t(".priorities.make_default") %>
-                  <% else %>
-                    <%= row_menu_button t(".priorities.make_default"),
-                          make_default_project_project_issue_priority_path(@project, project_priority), method: :patch %>
-                  <% end %>
-                  <%= row_menu_move_buttons move_project_project_issue_priority_path(@project, project_priority),
-                        first: index.zero?, last: index == settings.project_priorities.size - 1 %>
-                  <%= row_menu_button t(".priorities.remove"), project_project_issue_priority_path(@project, project_priority),
-                        method: :delete %>
-                <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-
-      <%# 優先度はプールから選ぶだけ（作るのはテナントの管理者）。足せるものが無ければ、その旨だけを出す %>
-      <dialog id="add-priority-dialog" aria-labelledby="add-priority-dialog-title"
-              class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40">
-        <h2 id="add-priority-dialog-title" class="text-lg font-medium"><%= t(".priorities.dialog.title") %></h2>
-        <% if settings.available_priorities.any? %>
-          <%= form_with url: project_project_issue_priorities_path(@project), id: "add-project-priority-form", class: "mt-4" do %>
-            <%= label_tag :priority_id, Issues::Priority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
-            <%= select_tag :priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
-                  class: "input" %>
-            <p class="mt-1 text-xs text-slate-500"><%= t(".priorities.dialog.hint") %></p>
             <div class="mt-6 flex justify-end gap-2">
-              <%= button_tag t(".priorities.dialog.cancel"), type: "button", class: "btn btn-secondary",
-                    commandfor: "add-priority-dialog", command: "close" %>
-              <%= button_tag t(".priorities.dialog.submit"), class: "btn btn-primary" %>
+              <%= button_tag t(".statuses.dialog.cancel"), type: "button", class: "btn btn-secondary",
+                    commandfor: "add-status-dialog", command: "close" %>
+              <%= button_tag t(".statuses.dialog.submit"), class: "btn btn-primary" %>
             </div>
           <% end %>
-        <% else %>
-          <p class="mt-4 text-sm"><%= t(".priorities.dialog.none") %></p>
-          <div class="mt-6 flex justify-end">
-            <%= button_tag t(".priorities.dialog.close"), type: "button", class: "btn btn-secondary",
-                  commandfor: "add-priority-dialog", command: "close" %>
-          </div>
         <% end %>
-      </dialog>
-    </section>
+      </section>
+
+      <section id="project-priorities" class="mt-10">
+        <div class="mb-1 flex items-center justify-between gap-4">
+          <h3 class="text-sm font-semibold"><%= t(".priorities.heading") %></h3>
+          <%= button_tag t(".priorities.add"), type: "button", id: "add-project-priority", class: "btn btn-secondary btn-sm",
+                commandfor: "add-priority-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
+        </div>
+        <p class="mb-3 text-xs text-slate-500"><%= t(".priorities.hint") %></p>
+
+        <table class="w-full text-sm">
+          <tbody>
+            <% settings.project_priorities.each_with_index do |project_priority, index| %>
+              <tr class="border-t border-slate-100">
+                <td class="py-2.5 pr-3">
+                  <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span><%= project_priority.name %></span>
+                    <% if project_priority.selected_by_default? %>
+                      <span class="rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700"><%= t(".priorities.default") %></span>
+                    <% end %>
+                  </span>
+                </td>
+                <td class="w-10 py-2.5">
+                  <%= row_menu(t(".priorities.actions", name: project_priority.name)) do %>
+                    <% if project_priority.selected_by_default? %>
+                      <%= row_menu_disabled t(".priorities.make_default") %>
+                    <% else %>
+                      <%= row_menu_button t(".priorities.make_default"),
+                            make_default_project_project_issue_priority_path(@project, project_priority), method: :patch %>
+                    <% end %>
+                    <%= row_menu_move_buttons move_project_project_issue_priority_path(@project, project_priority),
+                          first: index.zero?, last: index == settings.project_priorities.size - 1 %>
+                    <%= row_menu_button t(".priorities.remove"), project_project_issue_priority_path(@project, project_priority),
+                          method: :delete %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+
+        <%# 優先度はプールから選ぶだけ（作るのはテナントの管理者）。足せるものが無ければ、その旨だけを出す %>
+        <dialog id="add-priority-dialog" aria-labelledby="add-priority-dialog-title"
+                class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40">
+          <h2 id="add-priority-dialog-title" class="text-lg font-medium"><%= t(".priorities.dialog.title") %></h2>
+          <% if settings.available_priorities.any? %>
+            <%= form_with url: project_project_issue_priorities_path(@project), id: "add-project-priority-form", class: "mt-4" do %>
+              <%= label_tag :priority_id, Issues::Priority.model_name.human, class: "mb-1.5 block text-sm font-semibold" %>
+              <%= select_tag :priority_id, options_from_collection_for_select(settings.available_priorities, :id, :name),
+                    class: "input" %>
+              <p class="mt-1 text-xs text-slate-500"><%= t(".priorities.dialog.hint") %></p>
+              <div class="mt-6 flex justify-end gap-2">
+                <%= button_tag t(".priorities.dialog.cancel"), type: "button", class: "btn btn-secondary",
+                      commandfor: "add-priority-dialog", command: "close" %>
+                <%= button_tag t(".priorities.dialog.submit"), class: "btn btn-primary" %>
+              </div>
+            <% end %>
+          <% else %>
+            <p class="mt-4 text-sm"><%= t(".priorities.dialog.none") %></p>
+            <div class="mt-6 flex justify-end">
+              <%= button_tag t(".priorities.dialog.close"), type: "button", class: "btn btn-secondary",
+                    commandfor: "add-priority-dialog", command: "close" %>
+            </div>
+          <% end %>
+        </dialog>
+      </section>
+    <% end %>
   </div>
 </div>

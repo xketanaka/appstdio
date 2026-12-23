@@ -16,8 +16,9 @@ module Management
       @setting.projects_enabled = params[:projects_enabled] == "1"
       @files_setting.enabled = params[:files_enabled] == "1"
       @files_setting.version_retention_days = params[:version_retention_days].presence
+      @issues_setting.enabled = params[:issues_enabled] == "1"
 
-      if @setting.save_with(@files_setting)
+      if @setting.save_with(@files_setting, @issues_setting)
         # 利用しないにしてもプロジェクトのグループの状態は変えないので、残っているものを知らせる
         if @setting.saved_change_to_projects_enabled?(to: false) && (count = Project.active.count).positive?
           flash[:warn] = t(".active_projects_remain", count:)
@@ -35,6 +36,7 @@ module Management
       # 失敗して編集画面を出し直したときに保存前の値がヘッダーに出る
       @setting = TenantSetting.find_by!(tenant: current_tenant)
       @files_setting = Files::Setting.find_by!(tenant: current_tenant)
+      @issues_setting = Issues::Setting.find_by!(tenant: current_tenant)
     end
   end
 end

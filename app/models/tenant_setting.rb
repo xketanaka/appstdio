@@ -17,11 +17,11 @@ class TenantSetting < ApplicationRecord
   validates :invitation_expiry_days, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 30 }
   validate :logo_must_be_small_image
 
-  # 組織設定の画面は、表示の設定とファイル管理の設定を一緒に保存する。どちらかが保存できなければ両方戻して false。
+  # 組織設定の画面は、表示の設定とファイル管理・課題管理の設定を一緒に保存する。どれかが保存できなければすべて戻して false。
   # プロジェクト機能を利用するなら、最上位の「プロジェクト」グループを作る（利用しないに戻しても消さない）
-  def save_with(files_setting)
+  def save_with(files_setting, issues_setting)
     transaction do
-      raise ActiveRecord::Rollback unless save && files_setting.save
+      raise ActiveRecord::Rollback unless save && files_setting.save && issues_setting.save
 
       Group.project_root_of!(tenant) if projects_enabled?
       true

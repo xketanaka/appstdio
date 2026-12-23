@@ -53,6 +53,7 @@ ja:
       tenant_user: "テナントユーザ"
       tenant_setting: "組織設定"
       files/setting: "ファイル管理の設定"
+      issues/setting: "課題管理の設定"
       files/node: "ファイル・フォルダ"
       issues/status: "ステータス"
       issues/priority: "優先度"
@@ -104,6 +105,8 @@ ja:
         logo: "ロゴ画像"
         projects_enabled: "プロジェクト機能"
         invitation_expiry_days: "招待の有効期限"
+      issues/setting:
+        enabled: "課題管理"
       files/setting:
         enabled: "ファイル管理"
         version_retention_days: "古い版の保持日数"

@@ -5,6 +5,7 @@ module Projects
     include ProjectContext
 
     before_action :open_project_settings
+    before_action :project_issues_enabled_required
     before_action :set_project_issue_status, except: :create
 
     # 「ステータスを追加」のダイアログから。mode が new ならプールに作って足し、そうでなければプールから選んで足す。

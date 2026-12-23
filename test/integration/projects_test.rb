@@ -160,6 +160,28 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "ファイル管理を利用しないときは、プロジェクトドライブを使うかの欄を出さず、保存しても値を変えない" do
+    in_tenant do
+      Files::Setting.find_by!(tenant: @tenant).update!(enabled: false)
+      @product.update_settings(visibility: "private", drive_enabled: false)
+    end
+    login(@sato)
+
+    get project_settings_path(@product)
+    assert_select "#project-drive", count: 0
+    patch project_settings_path(@product), params: { project: { visibility: "internal" } }
+    assert_redirected_to project_settings_path(@product)
+    in_tenant do
+      @product.reload
+      assert @product.visibility_internal?
+      assert_not @product.drive_enabled?
+    end
+
+    login(@admin)
+    get management_project_path(@product)
+    assert_select "#project-settings dt", text: "プロジェクトドライブ", count: 0
+  end
+
   test "プロジェクト機能を利用しないにすると、メニューから消え、画面も開けない" do
     in_tenant { TenantSetting.find_by!(tenant: @tenant).update!(projects_enabled: false) }
     login(@sato)

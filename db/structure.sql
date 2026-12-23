@@ -656,6 +656,38 @@ ALTER SEQUENCE public.issues_project_statuses_id_seq OWNED BY public.issues_proj
 
 
 --
+-- Name: issues_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.issues_settings (
+    id bigint NOT NULL,
+    tenant_id uuid NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: issues_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.issues_settings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: issues_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.issues_settings_id_seq OWNED BY public.issues_settings.id;
+
+
+--
 -- Name: issues_statuses; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -772,6 +804,7 @@ CREATE TABLE public.projects (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     visibility character varying DEFAULT 'private'::character varying NOT NULL,
+    issues_enabled boolean DEFAULT true NOT NULL,
     CONSTRAINT projects_visibility_check CHECK (((visibility)::text = ANY ((ARRAY['private'::character varying, 'internal'::character varying])::text[])))
 );
 
@@ -1124,6 +1157,13 @@ ALTER TABLE ONLY public.issues_project_statuses ALTER COLUMN id SET DEFAULT next
 
 
 --
+-- Name: issues_settings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_settings ALTER COLUMN id SET DEFAULT nextval('public.issues_settings_id_seq'::regclass);
+
+
+--
 -- Name: issues_statuses id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1320,6 +1360,14 @@ ALTER TABLE ONLY public.issues_project_priorities
 
 ALTER TABLE ONLY public.issues_project_statuses
     ADD CONSTRAINT issues_project_statuses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: issues_settings issues_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_settings
+    ADD CONSTRAINT issues_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -1737,6 +1785,13 @@ CREATE UNIQUE INDEX index_issues_project_statuses_on_project_id_and_status_id ON
 --
 
 CREATE INDEX index_issues_project_statuses_on_status_id ON public.issues_project_statuses USING btree (status_id);
+
+
+--
+-- Name: index_issues_settings_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_issues_settings_on_tenant_id ON public.issues_settings USING btree (tenant_id);
 
 
 --
@@ -2225,6 +2280,14 @@ ALTER TABLE ONLY public.tenant_users
 
 ALTER TABLE ONLY public.files_permissions
     ADD CONSTRAINT fk_rails_e637e287a4 FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: issues_settings fk_rails_e9edf7106a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.issues_settings
+    ADD CONSTRAINT fk_rails_e9edf7106a FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 
 --
@@ -2742,6 +2805,40 @@ CREATE POLICY issues_project_statuses_update ON public.issues_project_statuses F
 
 
 --
+-- Name: issues_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.issues_settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: issues_settings issues_settings_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_settings_delete ON public.issues_settings FOR DELETE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_settings issues_settings_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_settings_insert ON public.issues_settings FOR INSERT TO appstdio_app WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_settings issues_settings_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_settings_select ON public.issues_settings FOR SELECT TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
+-- Name: issues_settings issues_settings_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY issues_settings_update ON public.issues_settings FOR UPDATE TO appstdio_app USING ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)) WITH CHECK ((tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid));
+
+
+--
 -- Name: issues_statuses; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2992,6 +3089,7 @@ CREATE POLICY tenant_users_update ON public.tenant_users FOR UPDATE TO appstdio_
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221100000'),
 ('20261215110000'),
 ('20261215100000'),
 ('20261210090000'),

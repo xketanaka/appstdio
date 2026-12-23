@@ -261,4 +261,41 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_select "#project-priorities a", text: "編集", count: 0
     end
   end
+
+  describe "課題管理を使うか" do
+    test "プロジェクトで使わないにすると、課題管理設定を出さず、その操作もできない。使うに戻すと元のとおり" do
+      login(@sato)
+      patch project_settings_path(@project), params: { project: { visibility: "private", drive_enabled: "1", issues_enabled: "0" } }
+      assert_not in_tenant { @project.reload.issues_enabled? }
+
+      follow_redirect!
+      assert_select "#project-issues input[type=checkbox]:not([checked])"
+      assert_select "#issue-settings", count: 0
+      assert_select "#project-statuses", count: 0
+      post project_project_issue_statuses_path(@project), params: { status_id: status("未着手").id }
+      assert_response :not_found
+      patch make_default_project_project_issue_priority_path(@project, project_priority("高"))
+      assert_response :not_found
+      get edit_project_issue_status_path(@project, status("未着手"))
+      assert_response :not_found
+
+      patch project_settings_path(@project), params: { project: { visibility: "private", drive_enabled: "1", issues_enabled: "1" } }
+      follow_redirect!
+      assert_select "#project-statuses tr", count: 4
+    end
+
+    test "組織で利用しないときは、プロジェクトの設定に欄を出さず、保存しても値を変えない" do
+      in_tenant { Issues::Setting.find_by!(tenant: @tenant).update!(enabled: false) }
+      login(@sato)
+
+      get project_settings_path(@project)
+      assert_select "#project-issues", count: 0
+      assert_select "#issue-settings", count: 0
+
+      patch project_settings_path(@project), params: { project: { visibility: "private", drive_enabled: "1" } }
+      assert in_tenant { @project.reload.issues_enabled? }
+      post project_project_issue_statuses_path(@project), params: { status_id: status("未着手").id }
+      assert_response :not_found
+    end
+  end
 end
