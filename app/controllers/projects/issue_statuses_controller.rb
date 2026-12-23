@@ -21,12 +21,23 @@ module Projects
       end
     end
 
+    # このプロジェクトの課題が使っていれば、移す先（to_id）を選ぶ画面を通ってから消す
     def destroy
-      if @project.delete_issue_status(@status)
+      if @project.project_issue_statuses.find_by!(status: @status).initial?
+        return redirect_to edit_project_issue_status_path(@project, @status), alert: t(".initial")
+      end
+
+      to = @project.project_issue_statuses.where.not(status: @status).find_by(status_id: params[:to_id])&.status
+      if @project.delete_issue_status(@status, to:)
         redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.deleted")
       else
-        redirect_to edit_project_issue_status_path(@project, @status), alert: t(".initial")
+        redirect_to confirm_destroy_project_issue_status_path(@project, @status)
       end
+    end
+
+    def confirm_destroy
+      @issue_count = @project.issues.where(status: @status).count
+      @choices = @project.project_issue_statuses.where.not(status: @status).includes(:status).map { [it.name, it.status_id] }
     end
 
     private

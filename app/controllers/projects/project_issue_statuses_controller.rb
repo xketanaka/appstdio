@@ -7,6 +7,7 @@ module Projects
     before_action :open_project_settings
     before_action :project_issues_enabled_required
     before_action :set_project_issue_status, except: :create
+    layout "project"
 
     # 「ステータスを追加」のダイアログから。mode が new ならプールに作って足し、そうでなければプールから選んで足す。
     # 作れなかったら、設定の画面をダイアログを開いたまま出し直す
@@ -24,12 +25,24 @@ module Projects
       redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.saved")
     end
 
+    # このプロジェクトの課題が使っていれば、移す先（to_id）を選ぶ画面を通ってから外す
     def destroy
-      if @project.remove_issue_status(@project_issue_status)
+      if @project_issue_status.initial?
+        return redirect_to project_settings_path(@project, anchor: "project-statuses"), alert: t(".initial")
+      end
+
+      to = @project.project_issue_statuses.where.not(id: @project_issue_status.id).find_by(status_id: params[:to_id])&.status
+      if @project.remove_issue_status(@project_issue_status, to:)
         redirect_to project_settings_path(@project, anchor: "project-statuses"), notice: t("messages.saved")
       else
-        redirect_to project_settings_path(@project, anchor: "project-statuses"), alert: t(".initial")
+        redirect_to confirm_destroy_project_project_issue_status_path(@project, @project_issue_status)
       end
+    end
+
+    def confirm_destroy
+      @issue_count = @project.issues.where(status_id: @project_issue_status.status_id).count
+      @choices = @project.project_issue_statuses.where.not(id: @project_issue_status.id).includes(:status)
+        .map { [it.name, it.status_id] }
     end
 
     def move

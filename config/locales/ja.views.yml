@@ -150,9 +150,21 @@ ja:
     project_issue_statuses:
       destroy:
         initial: "初期ステータスは外せません。別のステータスを初期ステータスにしてから外してください。"
+      confirm_destroy:
+        title: "「%{name}」を一覧から外す"
+        heading: "「%{name}」を一覧から外す"
+        message: "このプロジェクトに「%{name}」の課題が %{count} 件あります。外す前に、それらの課題を移すステータスを選んでください。"
+        label: "移す先のステータス"
+        submit: "移して外す"
     project_issue_priorities:
       destroy:
         default: "デフォルトの優先度は外せません。別の優先度をデフォルトにしてから外してください。"
+      confirm_destroy:
+        title: "「%{name}」を一覧から外す"
+        heading: "「%{name}」を一覧から外す"
+        message: "このプロジェクトに優先度が「%{name}」の課題が %{count} 件あります。外す前に、それらの課題を移す優先度を選んでください。"
+        label: "移す先の優先度"
+        submit: "移して外す"
     issue_statuses:
       shared: "ほかのプロジェクトでも使っているステータスは編集できません。テナントの管理者に依頼してください。"
       edit:
@@ -164,6 +176,12 @@ ja:
         destroy_hint: "このプロジェクトの一覧から外し、ほかのプロジェクトでも選べないようにします。"
       destroy:
         initial: "初期ステータスは削除できません。別のステータスを初期ステータスにしてから削除してください。"
+      confirm_destroy:
+        title: "「%{name}」を削除"
+        heading: "「%{name}」を削除"
+        message: "このプロジェクトに「%{name}」の課題が %{count} 件あります。削除する前に、それらの課題を移すステータスを選んでください。"
+        label: "移す先のステータス"
+        submit: "移して削除する"
     settings_fields:
       visibility:
         label: "公開範囲"
@@ -677,8 +695,12 @@ ja:
         title: "ステータスの編集 - %{name}"
         heading: "ステータスの編集"
         destroy: "削除"
-      destroy:
-        in_use: "プロジェクトで使っているステータスは削除できません。"
+      confirm_destroy:
+        title: "「%{name}」を削除"
+        heading: "「%{name}」を削除"
+        message: "「%{name}」は %{projects} 個のプロジェクトで使っていて、課題が %{count} 件あります。代わりに使うステータスを選んでください。使っているプロジェクトでは一覧の同じ位置がそのステータスに替わり、課題もそこへ移ります。"
+        label: "代わりのステータス"
+        submit: "置き換えて削除する"
     issue_priorities:
       form:
         hints:
@@ -691,8 +713,12 @@ ja:
         title: "優先度の編集 - %{name}"
         heading: "優先度の編集"
         destroy: "削除"
-      destroy:
-        in_use: "プロジェクトで使っている優先度は削除できません。"
+      confirm_destroy:
+        title: "「%{name}」を削除"
+        heading: "「%{name}」を削除"
+        message: "「%{name}」は %{projects} 個のプロジェクトで使っていて、課題が %{count} 件あります。代わりに使う優先度を選んでください。使っているプロジェクトでは一覧の同じ位置がその優先度に替わり、課題もそこへ移ります。"
+        label: "代わりの優先度"
+        submit: "置き換えて削除する"
     tenant_settings:
       show:
         title: "組織設定"
@@ -914,6 +940,8 @@ ja:
         done: "再開しました。"
 
   partial:
+    move_issues:
+      cancel: "キャンセル"
     drawer:
       title: "メニュー"
       close: "メニューを閉じる"

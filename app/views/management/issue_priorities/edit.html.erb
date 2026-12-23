@@ -4,8 +4,8 @@
     <h1 class="mb-6 text-title"><%= t(".heading") %></h1>
     <%= render "form", url: management_issue_priority_path(@priority), method: :patch %>
 
-    <%# 既定のものと、プロジェクトが使っているものは消せない %>
-    <% unless @priority.selected_by_default_in_database || @priority.project_priorities.any? %>
+    <%# 既定のものは消せない %>
+    <% unless @priority.selected_by_default_in_database %>
       <div class="mt-8 border-t border-slate-200 pt-4">
         <%= button_to t(".destroy"), management_issue_priority_path(@priority), method: :delete, id: "destroy-issue-priority",
               class: "btn btn-danger" %>

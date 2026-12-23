@@ -64,11 +64,32 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       delete management_issue_status_path(hold)
       assert_not in_tenant { Issues::Status.exists?(hold.id) }
 
-      get edit_management_issue_status_path(status("完了"))
-      assert_select "#destroy-issue-status", count: 0
       delete management_issue_status_path(status("完了"))
-      assert_redirected_to edit_management_issue_status_path(status("完了"))
-      assert in_tenant { Issues::Status.exists?(name: "完了") }
+      assert_redirected_to confirm_destroy_management_issue_status_path(status("完了"))
+      assert in_tenant { Issues::Status.exists?(name: "完了") }, "プロジェクトが使っているものは、代わりを選ぶまで消さない"
+    end
+
+    test "プロジェクトが使っているステータスは、代わりを選ぶと、各プロジェクトの一覧の同じ位置と課題を置き換えて消す" do
+      in_tenant do
+        @project.make_initial_issue_status!(@project.project_issue_statuses.find_by!(status: status("対応中")))
+        Issues::Issue.build_in(@project, author: @sato).tap { it.title = "1件目" }.create_numbered
+        @other.remove_issue_status(@other.project_issue_statuses.find_by!(status: status("対応済み")))
+      end
+      login(@admin)
+
+      delete management_issue_status_path(status("対応中"))
+      follow_redirect!
+      assert_select "#move-issues-message", text: /2 個のプロジェクトで使っていて、課題が 1 件あります/
+      assert_equal %w[未着手 対応済み 完了], css_select("#to_id option").map(&:text)
+
+      delete management_issue_status_path(status("対応中")), params: { to_id: status("対応済み").id }
+      assert_redirected_to management_issue_settings_path
+      assert_not in_tenant { Issues::Status.exists?(name: "対応中") }
+      # すでに一覧にあるプロジェクトではそちらを残して初期の印を移し、無いプロジェクトでは同じ位置に入れる
+      assert_equal %w[未着手 対応済み 完了], project_status_names
+      assert_equal "対応済み", in_tenant { @project.project_issue_statuses.find_by!(initial: true).name }
+      assert_equal %w[未着手 対応済み 完了], in_tenant { @other.project_issue_statuses.ordered.map(&:name) }
+      assert_equal "対応済み", in_tenant { @project.issues.first.status.name }
     end
 
     test "名前が重なると 422 で出し直す" do
@@ -93,10 +114,16 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       patch make_default_management_issue_priority_path(low)
       assert in_tenant { low.reload.selected_by_default? }
       get edit_management_issue_priority_path(normal)
-      assert_select "#destroy-issue-priority", count: 0
+      assert_select "#destroy-issue-priority"
       delete management_issue_priority_path(normal)
-      assert_redirected_to edit_management_issue_priority_path(normal)
+      assert_redirected_to confirm_destroy_management_issue_priority_path(normal)
       assert in_tenant { Issues::Priority.exists?(normal.id) }
+      follow_redirect!
+      assert_equal %w[高 低], css_select("#to_id option").map(&:text)
+      delete management_issue_priority_path(normal), params: { to_id: low.id }
+      assert_not in_tenant { Issues::Priority.exists?(normal.id) }
+      assert_equal "低", in_tenant { @project.project_issue_priorities.find_by!(selected_by_default: true).name },
+        "既定だった優先度は、置き換えた先が既定になる"
 
       post management_issue_priorities_path, params: { issues_priority: { name: "至急", used_by_new_projects: "0" } }
       urgent = priority("至急")
@@ -259,6 +286,77 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
         assert_select "p", text: /追加できる優先度はありません/
       end
       assert_select "#project-priorities a", text: "編集", count: 0
+    end
+  end
+
+  describe "課題が使っているものを外す・消す" do
+    def create_issue(title, **attributes)
+      in_tenant do
+        Issues::Issue.build_in(@project, author: @sato).tap { it.assign_attributes(title:, **attributes) }.create_numbered
+      end
+    end
+
+    def issue_statuses = in_tenant { @project.issues.order(:number).includes(:status).map { it.status.name } }
+
+    test "課題が使っているステータスを外すと、移す先を選ぶ画面に移り、選ぶと課題を移して外す" do
+      create_issue("1件目", status_id: status("対応中").id)
+      create_issue("2件目", status_id: status("対応中").id)
+      create_issue("3件目")
+      login(@sato)
+
+      delete project_project_issue_status_path(@project, project_status("対応中"))
+      assert_redirected_to confirm_destroy_project_project_issue_status_path(@project, project_status("対応中"))
+      assert_equal %w[未着手 対応中 対応済み 完了], project_status_names, "まだ外さない"
+
+      follow_redirect!
+      assert_select "#move-issues-message", text: /「対応中」の課題が 2 件あります/
+      assert_equal %w[未着手 対応済み 完了], css_select("#to_id option").map(&:text)
+
+      delete project_project_issue_status_path(@project, project_status("対応中")), params: { to_id: status("対応中").id }
+      assert_redirected_to confirm_destroy_project_project_issue_status_path(@project, project_status("対応中")),
+        "外すもの自身へは移せない"
+
+      delete project_project_issue_status_path(@project, project_status("対応中")), params: { to_id: status("対応済み").id }
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+      assert_equal %w[未着手 対応済み 完了], project_status_names
+      assert_equal %w[対応済み 対応済み 未着手], issue_statuses
+    end
+
+    test "課題が使っている優先度を外すときも、移す先を選ぶ" do
+      create_issue("1件目", priority_id: priority("高").id)
+      login(@sato)
+
+      delete project_project_issue_priority_path(@project, project_priority("高"))
+      assert_redirected_to confirm_destroy_project_project_issue_priority_path(@project, project_priority("高"))
+      follow_redirect!
+      assert_equal %w[通常 低], css_select("#to_id option").map(&:text)
+
+      delete project_project_issue_priority_path(@project, project_priority("高")), params: { to_id: priority("低").id }
+      assert_equal %w[通常 低], project_priority_names
+      assert_equal "低", in_tenant { @project.issues.first.priority.name }
+    end
+
+    test "このプロジェクトだけが使うステータスをプールから消すときも、課題を移してから消す" do
+      login(@sato)
+      post project_project_issue_statuses_path(@project), params: { mode: "new", issues_status: { name: "保留", category: "in_progress" } }
+      hold = status("保留")
+      create_issue("1件目", status_id: hold.id)
+
+      delete project_issue_status_path(@project, hold)
+      assert_redirected_to confirm_destroy_project_issue_status_path(@project, hold)
+      delete project_issue_status_path(@project, hold), params: { to_id: status("完了").id }
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+      assert_not in_tenant { Issues::Status.exists?(hold.id) }
+      assert_equal %w[完了], issue_statuses
+    end
+
+    test "課題が使っていなければ、移す先を聞かずに外す" do
+      create_issue("1件目")
+      login(@sato)
+
+      delete project_project_issue_status_path(@project, project_status("対応中"))
+      assert_redirected_to project_settings_path(@project, anchor: "project-statuses")
+      assert_equal %w[未着手 対応済み 完了], project_status_names
     end
   end
 

@@ -29,13 +29,19 @@ module Management
       end
     end
 
-    # どのプロジェクトも使っていないものだけ消せる。課題ができたら、移り先を選ばせる（doc/issues.md）
+    # プロジェクトが使っていれば、代わりのステータス（to_id）を選ぶ画面を通ってから消す
     def destroy
-      if @status.destroy
-        redirect_to management_issue_settings_path, notice: t("messages.deleted")
-      else
-        redirect_to edit_management_issue_status_path(@status), alert: t(".in_use")
-      end
+      to = Issues::Status.where.not(id: @status.id).find_by(id: params[:to_id])
+      return redirect_to confirm_destroy_management_issue_status_path(@status) if to.nil? && @status.project_statuses.exists?
+
+      @status.destroy_replacing_with(to)
+      redirect_to management_issue_settings_path, notice: t("messages.deleted")
+    end
+
+    def confirm_destroy
+      @project_count = @status.project_statuses.count
+      @issue_count = @status.issues.count
+      @choices = Issues::Status.where.not(id: @status.id).ordered.map { [it.name, it.id] }
     end
 
     def move

@@ -89,24 +89,31 @@ class Project < ApplicationRecord
     end
   end
 
-  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。外せなければ false
-  def remove_issue_status(project_issue_status)
+  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。このプロジェクトの課題が
+  # 使っていれば、一覧の別のステータス to へ移してから外す。外せなければ false
+  def remove_issue_status(project_issue_status, to: nil)
+    status_id = project_issue_status.status_id
     return false if project_issue_status.initial?
+    return false if issues.exists?(status_id:) && !project_issue_statuses.where.not(status_id:).exists?(status: to)
 
-    project_issue_status.destroy!
+    transaction do
+      issues.where(status_id:).update_all(status_id: to.id, updated_at: Time.current) if to
+      project_issue_status.destroy!
+    end
     true
   end
 
-  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。消せなければ false
-  def delete_issue_status(status)
-    project_issue_status = project_issue_statuses.find_by!(status:)
-    return false if project_issue_status.initial? || !status.used_only_by?(self)
+  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。課題の移し方は
+  # remove_issue_status と同じ。消せなければ false
+  def delete_issue_status(status, to: nil)
+    return false unless status.used_only_by?(self)
 
     transaction do
-      project_issue_status.destroy!
+      raise ActiveRecord::Rollback unless remove_issue_status(project_issue_statuses.find_by!(status:), to:)
+
       status.destroy!
+      true
     end
-    true
   end
 
   # 優先度の一覧の最後に足す。既定がまだ無ければ、足したものを既定にする
@@ -124,10 +131,16 @@ class Project < ApplicationRecord
   end
 
   # 優先度の一覧から外す。既定のものは外せない（別のものを既定にしてから外す）。外せなければ false
-  def remove_issue_priority(project_issue_priority)
+  # このプロジェクトの課題が使っていれば、一覧の別の優先度 to へ移してから外す
+  def remove_issue_priority(project_issue_priority, to: nil)
+    priority_id = project_issue_priority.priority_id
     return false if project_issue_priority.selected_by_default?
+    return false if issues.exists?(priority_id:) && !project_issue_priorities.where.not(priority_id:).exists?(priority: to)
 
-    project_issue_priority.destroy!
+    transaction do
+      issues.where(priority_id:).update_all(priority_id: to.id, updated_at: Time.current) if to
+      project_issue_priority.destroy!
+    end
     true
   end
 

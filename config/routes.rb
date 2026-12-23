@@ -79,13 +79,17 @@ Rails.application.routes.draw do
       resources :issues, param: :number, module: :projects
       resources :project_issue_statuses, path: "settings/statuses", module: :projects, only: [:create, :destroy] do
         member do
+          get :confirm_destroy
           patch :move
           patch :make_initial
         end
       end
-      resources :issue_statuses, path: "settings/pool_statuses", module: :projects, only: [:edit, :update, :destroy]
+      resources :issue_statuses, path: "settings/pool_statuses", module: :projects, only: [:edit, :update, :destroy] do
+        get :confirm_destroy, on: :member
+      end
       resources :project_issue_priorities, path: "settings/priorities", module: :projects, only: [:create, :destroy] do
         member do
+          get :confirm_destroy
           patch :move
           patch :make_default
         end
@@ -192,10 +196,14 @@ Rails.application.routes.draw do
       end
       resource :issue_settings, only: [:show]
       resources :issue_statuses, only: [:new, :create, :edit, :update, :destroy] do
-        patch :move, on: :member
+        member do
+          get :confirm_destroy
+          patch :move
+        end
       end
       resources :issue_priorities, only: [:new, :create, :edit, :update, :destroy] do
         member do
+          get :confirm_destroy
           patch :move
           patch :make_default
         end
