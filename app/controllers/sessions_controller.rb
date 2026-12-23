@@ -1,6 +1,7 @@
 class SessionsController < ApplicationController
   skip_before_action :login_required, only: [:new, :create]
   skip_before_action :tenant_required, only: [:new, :create, :destroy]
+  include LoginRateLimiting
 
   def index
   end
@@ -10,7 +11,9 @@ class SessionsController < ApplicationController
   end
 
   def create
-    user = User.find_by(email: params[:email].to_s.strip)&.authenticate(params[:password].to_s)
+    # authenticate_by は、メールアドレスが無くてもパスワードを照合するのと同じだけ時間をかけるので、
+    # 応答の速さから登録の有無が分からない
+    user = User.authenticate_by(email: params[:email].to_s.strip, password: params[:password].to_s)
 
     if user
       start_session(user)

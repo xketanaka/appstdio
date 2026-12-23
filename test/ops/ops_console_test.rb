@@ -75,6 +75,31 @@ class OpsConsoleTest < ActionDispatch::IntegrationTest
     assert_nil session[:operator_token]
   end
 
+  test "招待中の運営者は、パスワードが合ってもログインできない" do
+    @operator.update!(status: :invited)
+
+    post ops_login_path, params: { email: @operator.email, password: PASSWORD }
+    assert_response :unprocessable_entity
+    assert_nil session[:operator_token]
+  end
+
+  # 数え方の細かい決まりは利用者側（test/integration/login_flow_test.rb）で確かめる。同じ仕組みを入れていること
+  test "同じ IP アドレスから同じアカウントへ3分に10回を超えて試すと、正しいパスワードでも受け付けない" do
+    with_rate_limit_counting do
+      10.times { post ops_login_path, params: { email: @operator.email, password: "wrong-password" } }
+      assert_response :unprocessable_entity
+
+      post ops_login_path, params: { email: @operator.email, password: PASSWORD }
+      assert_response :too_many_requests
+      assert_select "[role=alert]", text: /しばらく受け付けません/
+      assert_nil session[:operator_token]
+
+      travel 3.minutes + 1.second
+      post ops_login_path, params: { email: @operator.email, password: PASSWORD }
+      assert_redirected_to ops_root_path
+    end
+  end
+
   test "パスワードを変えると、他の端末のログインは切れる" do
     login_as_operator(@operator)
     get ops_root_path
