@@ -59,15 +59,15 @@ module ApplicationHelper
   # 変換した HTML にはクラスを付けられないので、入れ物から子孫の要素を指して見た目を付ける
   MARKDOWN_CLASS = [
     "text-sm leading-relaxed break-words [&>*+*]:mt-3",
-    "[&_h1]:text-xl [&_h1]:font-medium [&_h2]:text-lg [&_h2]:font-medium [&_h3]:font-semibold [&_h4]:font-semibold",
+    "[&_h1]:text-lg [&_h1]:font-medium [&_h2]:text-lg [&_h2]:font-medium [&_h3]:font-semibold [&_h4]:font-semibold",
     "[&_a]:text-primary-700 [&_a]:underline",
     "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-0.5 [&_li:has(>input)]:list-none",
     "[&_blockquote]:border-l-4 [&_blockquote]:border-slate-200 [&_blockquote]:pl-3 [&_blockquote]:text-slate-600",
-    "[&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:text-[0.9em]",
+    "[&_code]:rounded-md [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:text-xs",
     "[&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-slate-100 [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
-    "[&_hr]:border-slate-200 [&_table]:border-collapse",
-    "[&_th]:border [&_th]:border-slate-200 [&_th]:bg-canvas [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium",
-    "[&_td]:border [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-1",
+    "[&_hr]:border-slate-100 [&_table]:border-collapse",
+    "[&_th]:border [&_th]:border-slate-100 [&_th]:border-b-slate-200 [&_th]:bg-canvas [&_th]:px-2 [&_th]:py-1 [&_th]:text-left",
+    "[&_th]:font-medium [&_td]:border [&_td]:border-slate-100 [&_td]:px-2 [&_td]:py-1",
   ].join(" ").freeze
 
   # Markdown（GFM）を HTML にする（課題の本文など）。GitHub の課題と同じく、改行はそのまま改行にし、URL はリンクにする。

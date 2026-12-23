@@ -116,11 +116,11 @@ body（canvas）> #app-shell（画面に固定した入れ物）
 ```
 
 Markdown を HTML にした本文（課題の本文。`ApplicationHelper#markdown`）は、文字は本文と同じ `text-sm` で、見出しも
-上の表の大きさに収める。コードのブロックは補足の囲みと同じ `rounded-xl` に `slate-100` の面、文の中のコードは
-角丸の表に無い `rounded-md`（文字の高さの面に `rounded-full` や `rounded-xl` は丸すぎる）。
+上の表の大きさ（`text-lg` まで）に収め、表の線も上の決まりに従う。コードのブロックは補足の囲みと同じ `rounded-xl` に
+`slate-100` の面、文の中のコードは角丸の表に無い `rounded-md`（文字の高さの面に `rounded-full` や `rounded-xl` は丸すぎる）。
 
-パネルはレイアウトが用意する。2ペインの画面は `layouts/two_pane` の右側、それ以外の
-ログイン後の画面は `layouts/application` が本文全体をパネルにする。ビューはパネルの中身だけを書く。
+パネルはレイアウトが用意する。2ペインの画面は `layouts/two_pane` の右側、プロジェクトの中の画面は
+`layouts/project` が帯（2列目があればその）の右、それ以外のログイン後の画面は `layouts/application` が本文全体をパネルにする。ビューはパネルの中身だけを書く。
 ログインの画面はパネルにせず、地の上にカードを置く。
 
 ビューの書き方は2通り。

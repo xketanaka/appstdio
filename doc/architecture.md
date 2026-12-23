@@ -67,7 +67,7 @@ Rails のシャード機構で1プロセス内に2接続を持つ構成も検討
 | ファイル | 内容 |
 |---|---|
 | `config/locales/ja.yml` | モデル名・属性名・enum の表示名 |
-| `config/locales/ja.messages.yml` | flash や共通のメッセージ、ボタンのラベル (`actions`)、ヘルパーが複数の画面に出す表示 (`labels`) |
+| `config/locales/ja.messages.yml` | flash や共通のメッセージ、ボタンのラベル (`actions`)、複数の画面に同じ形で出す表示（課題番号など。`labels`） |
 | `config/locales/ja.defaults.yml` | システムが作るデータの名前（「全員」グループ、テナントを作るときに入れる選択肢など）。画面の文言ではなく、DB に保存される値なので分ける（変えても作ったあとのデータは変わらない） |
 | `config/locales/ja.views.yml` | ビューごとの文言。キーはビューのパスに対応 |
 | `config/locales/ja.files_app.yml` | ファイル画面（Vue）の文言。`doc/frontend.md` の「ファイル画面の構成」を参照 |

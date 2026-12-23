@@ -234,7 +234,8 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 ### 2ペインの画面
 
 左ペインを持つ画面は `layouts/two_pane` を使う。枠（PC の左ペイン、スマホの折りたたみ、
-右ペイン）はこのレイアウトにだけ書き、機能ごとに違うものを `content_for` で渡す。
+右ペイン）はこのレイアウトに書き、機能ごとに違うものを `content_for` で渡す。プロジェクトの中の2列目
+（`layouts/project`）とファイル画面（`App.vue`）も同じ枠を自分で描いている（下に述べる）。
 
 | `content_for` | 内容 | 例 |
 |---|---|---|
@@ -250,7 +251,7 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 
 - **1画面だけの機能**はビューで `content_for` を書き、コントローラで
   `layout "two_pane"` を指定する（今は当てはまる画面が無い）
-- **複数のコントローラで左ペインが共通の機能**（管理）は、`content_for` だけを書いた
+- **複数の画面で左ペインが共通の機能**（管理）は、`content_for` だけを書いた
   機能別のレイアウトを作り、最後に `render template: "layouts/two_pane"` する。
   レイアウトは `management → two_pane → application` と入れ子になる
 
@@ -267,10 +268,10 @@ PC では常に開く」を実現できない。`summary` を `md:hidden` で隠
 
 プロジェクトの中の画面（`layouts/project`）は、帯の右に同じ形の2列目を置ける。`:pane_title`・`:pane_summary`・
 `:pane` を渡したときだけ出す。課題の画面は `layouts/project_issues` で渡し、`project_issues → project → application`
-と入れ子になる。
+と入れ子になる。機能名（`:pane_title`）は帯の項目名を使う。
 
 ファイル画面は Vue.js のアプリなので、このレイアウトを使わず同じ枠を `app/javascript/files/App.vue` に
-自分で描いている。**枠の見た目を変えるときは両方を直すこと。**
+自分で描いている。**枠の見た目を変えるときは、`layouts/two_pane`・`layouts/project`・`App.vue` の3つを直すこと。**
 
 共通の partial を各ビューで `render layout:` として包む形は使わない。ブロックの中の
 lazy lookup（`t(".heading")`）がビューではなく partial のキーを引いてしまう。
