@@ -16,7 +16,15 @@
       </div>
     </div>
 
-    <dl id="issue-fields" class="mb-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+    <section id="issue-description" class="mb-8">
+      <% if @issue.description.present? %>
+        <%= markdown(@issue.description) %>
+      <% else %>
+        <p class="text-sm text-slate-500"><%= t(".no_description") %></p>
+      <% end %>
+    </section>
+
+    <dl id="issue-fields" class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-slate-100 pt-6 text-sm">
       <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:status) %></dt>
       <dd class="flex flex-wrap items-center gap-2"><%= @issue.status.name %><%= issue_status_category(@issue.status) %></dd>
       <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:priority) %></dt>
@@ -30,14 +38,6 @@
       <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:updated_at) %></dt>
       <dd><%= time_to_s(@issue.updated_at) %></dd>
     </dl>
-
-    <section id="issue-description" class="border-t border-slate-100 pt-6">
-      <% if @issue.description.present? %>
-        <%= markdown(@issue.description) %>
-      <% else %>
-        <p class="text-sm text-slate-500"><%= t(".no_description") %></p>
-      <% end %>
-    </section>
 
     <% if @deletable %>
       <dialog id="delete-issue-dialog" aria-labelledby="delete-issue-dialog-title"
