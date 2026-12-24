@@ -36,7 +36,9 @@ module Projects
     end
 
     def confirm_destroy
-      @issue_count = @project.issues.where(status: @status).count
+      issues = @project.issues.where(status: @status)
+      @issue_count = issues.count
+      @closed_count = @issue_count - issues.unclosed.count
       @choices = @project.project_issue_statuses.where.not(status: @status).includes(:status).map { [it.name, it.status_id] }
     end
 

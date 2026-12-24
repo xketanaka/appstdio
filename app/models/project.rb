@@ -97,7 +97,8 @@ class Project < ApplicationRecord
     return false if issues.exists?(status_id:) && !project_issue_statuses.where.not(status_id:).exists?(status: to)
 
     transaction do
-      issues.where(status_id:).update_all(status_id: to.id, updated_at: Time.current) if to
+      # 課題の中身を直したのではないので、更新日時は変えない
+      issues.where(status_id:).update_all(status_id: to.id) if to
       project_issue_status.destroy!
     end
     true
@@ -138,7 +139,8 @@ class Project < ApplicationRecord
     return false if issues.exists?(priority_id:) && !project_issue_priorities.where.not(priority_id:).exists?(priority: to)
 
     transaction do
-      issues.where(priority_id:).update_all(priority_id: to.id, updated_at: Time.current) if to
+      # 課題の中身を直したのではないので、更新日時は変えない
+      issues.where(priority_id:).update_all(priority_id: to.id) if to
       project_issue_priority.destroy!
     end
     true

@@ -69,27 +69,40 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert in_tenant { Issues::Status.exists?(name: "完了") }, "プロジェクトが使っているものは、代わりを選ぶまで消さない"
     end
 
-    test "プロジェクトが使っているステータスは、代わりを選ぶと、各プロジェクトの一覧の同じ位置と課題を置き換えて消す" do
+    test "プロジェクトが使っているステータスを消すときは、プロジェクトごとの課題の件数を見せ、どこでも使える移す先だけを選ばせる" do
       in_tenant do
-        @project.make_initial_issue_status!(@project.project_issue_statuses.find_by!(status: status("対応中")))
-        Issues::Issue.build_in(@project, author: @sato).tap { it.title = "1件目" }.create_numbered
+        Issues::Issue.build_in(@project, author: @sato).tap { it.assign_attributes(title: "1件目", status_id: status("対応中").id) }.create_numbered
         @other.remove_issue_status(@other.project_issue_statuses.find_by!(status: status("対応済み")))
       end
       login(@admin)
 
       delete management_issue_status_path(status("対応中"))
       follow_redirect!
-      assert_select "#move-issues-message", text: /2 個のプロジェクトで使っていて、課題が 1 件あります/
-      assert_equal %w[未着手 対応済み 完了], css_select("#to_id option").map(&:text)
+      rows = css_select("#move-issues-usages tbody tr").map { |tr| tr.css("td").map { it.text.strip } }
+      assert_equal [%w[新製品開発 1 0], %w[社内改善 0 0]], rows
+      assert_equal %w[未着手 完了], css_select("#to_id option").map(&:text), "社内改善が使っていない対応済みは選べない"
 
       delete management_issue_status_path(status("対応中")), params: { to_id: status("対応済み").id }
+      assert_redirected_to confirm_destroy_management_issue_status_path(status("対応中"))
+
+      delete management_issue_status_path(status("対応中")), params: { to_id: status("完了").id }
       assert_redirected_to management_issue_settings_path
-      assert_not in_tenant { Issues::Status.exists?(name: "対応中") }
-      # すでに一覧にあるプロジェクトではそちらを残して初期の印を移し、無いプロジェクトでは同じ位置に入れる
       assert_equal %w[未着手 対応済み 完了], project_status_names
-      assert_equal "対応済み", in_tenant { @project.project_issue_statuses.find_by!(initial: true).name }
-      assert_equal %w[未着手 対応済み 完了], in_tenant { @other.project_issue_statuses.ordered.map(&:name) }
-      assert_equal "対応済み", in_tenant { @project.issues.first.status.name }
+      assert_equal "完了", in_tenant { @project.issues.first.status.name }
+    end
+
+    test "どのプロジェクトでも使える移す先が無ければ、選ぶ欄を出さずに理由を出す" do
+      in_tenant do
+        @other.remove_issue_status(@other.project_issue_statuses.find_by!(status: status("対応済み")))
+        @other.remove_issue_status(@other.project_issue_statuses.find_by!(status: status("完了")))
+        @project.make_initial_issue_status!(@project.project_issue_statuses.find_by!(status: status("対応済み")))
+        @project.remove_issue_status(@project.project_issue_statuses.find_by!(status: status("未着手")))
+      end
+      login(@admin)
+
+      get confirm_destroy_management_issue_status_path(status("対応中"))
+      assert_select "#move-issues-no-choices"
+      assert_select "#move-issues-form", count: 0
     end
 
     test "名前が重なると 422 で出し直す" do
@@ -123,7 +136,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       delete management_issue_priority_path(normal), params: { to_id: low.id }
       assert_not in_tenant { Issues::Priority.exists?(normal.id) }
       assert_equal "低", in_tenant { @project.project_issue_priorities.find_by!(selected_by_default: true).name },
-        "既定だった優先度は、置き換えた先が既定になる"
+        "既定だった優先度は、移す先が既定になる"
 
       post management_issue_priorities_path, params: { issues_priority: { name: "至急", used_by_new_projects: "0" } }
       urgent = priority("至急")
@@ -309,7 +322,7 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_equal %w[未着手 対応中 対応済み 完了], project_status_names, "まだ外さない"
 
       follow_redirect!
-      assert_select "#move-issues-message", text: /「対応中」の課題が 2 件あります/
+      assert_select "#move-issues-message", text: /「対応中」の課題が 2 件（うちクローズ 0 件）あります/
       assert_equal %w[未着手 対応済み 完了], css_select("#to_id option").map(&:text)
 
       delete project_project_issue_status_path(@project, project_status("対応中")), params: { to_id: status("対応中").id }
@@ -322,18 +335,20 @@ class IssueSettingsTest < ActionDispatch::IntegrationTest
       assert_equal %w[対応済み 対応済み 未着手], issue_statuses
     end
 
-    test "課題が使っている優先度を外すときも、移す先を選ぶ" do
+    test "課題が使っている優先度を外すときも、クローズした課題の件数を見せて移す先を選ぶ" do
       create_issue("1件目", priority_id: priority("高").id)
+      create_issue("2件目", priority_id: priority("高").id, status_id: status("完了").id)
       login(@sato)
 
       delete project_project_issue_priority_path(@project, project_priority("高"))
       assert_redirected_to confirm_destroy_project_project_issue_priority_path(@project, project_priority("高"))
       follow_redirect!
+      assert_select "#move-issues-message", text: /課題が 2 件（うちクローズ 1 件）あります/
       assert_equal %w[通常 低], css_select("#to_id option").map(&:text)
 
       delete project_project_issue_priority_path(@project, project_priority("高")), params: { to_id: priority("低").id }
       assert_equal %w[通常 低], project_priority_names
-      assert_equal "低", in_tenant { @project.issues.first.priority.name }
+      assert_equal %w[低 低], in_tenant { @project.issues.includes(:priority).map { it.priority.name } }
     end
 
     test "このプロジェクトだけが使うステータスをプールから消すときも、課題を移してから消す" do

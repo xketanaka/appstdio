@@ -34,19 +34,21 @@ module Management
     def destroy
       raise ActiveRecord::RecordNotFound if @priority.selected_by_default?
 
-      to = Issues::Priority.where.not(id: @priority.id).find_by(id: params[:to_id])
-      return redirect_to confirm_destroy_management_issue_priority_path(@priority) if to.nil? && @priority.project_priorities.exists?
-
-      @priority.destroy_replacing_with(to)
-      redirect_to management_issue_settings_path, notice: t("messages.deleted")
+      if @priority.destroy_replacing_with(Issues::Priority.find_by(id: params[:to_id]))
+        redirect_to management_issue_settings_path, notice: t("messages.deleted")
+      else
+        redirect_to confirm_destroy_management_issue_priority_path(@priority)
+      end
     end
 
+    # 使っているプロジェクトごとの課題の件数を見せてから、代わりを選ばせる
     def confirm_destroy
       raise ActiveRecord::RecordNotFound if @priority.selected_by_default?
 
-      @project_count = @priority.project_priorities.count
-      @issue_count = @priority.issues.count
-      @choices = Issues::Priority.where.not(id: @priority.id).ordered.map { [it.name, it.id] }
+      counts = @priority.issue_counts_by_project
+      @usages = Project.where(id: @priority.project_priorities.select(:project_id)).includes(:group).sort_by(&:name)
+        .map { [it, *counts.fetch(it.id, [0, 0])] }
+      @choices = @priority.replacement_candidates.ordered.map { [it.name, it.id] }
     end
 
     def move

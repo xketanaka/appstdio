@@ -30,7 +30,9 @@ module Projects
     end
 
     def confirm_destroy
-      @issue_count = @project.issues.where(priority_id: @project_issue_priority.priority_id).count
+      issues = @project.issues.where(priority_id: @project_issue_priority.priority_id)
+      @issue_count = issues.count
+      @closed_count = @issue_count - issues.unclosed.count
       @choices = @project.project_issue_priorities.where.not(id: @project_issue_priority.id).includes(:priority)
         .map { [it.name, it.priority_id] }
     end

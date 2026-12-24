@@ -28,23 +28,38 @@ module Issues
       project_statuses.distinct.pluck(:project_id) == [project.id]
     end
 
-    # プールから消す。使っているプロジェクトでは一覧の同じ位置を to に替え（すでにあればそちらを残し、初期の印を移す）、
-    # 課題も to へ移す。どのプロジェクトも使っていなければ to は要らない
+    # 消すときの代わりにできるもの。使っているすべてのプロジェクトの一覧にあるもの
+    def replacement_candidates
+      using = ProjectStatus.where(status: self)
+      Status.where.not(id:).where(
+        id: ProjectStatus.where(project_id: using.select(:project_id)).group(:status_id)
+          .having("count(*) = ?", using.count).select(:status_id),
+      )
+    end
+
+    # 使っているプロジェクトごとの課題の件数。{ project_id => [未完了, クローズ] }
+    def issue_counts_by_project
+      unclosed = issues.unclosed.group(:project_id).count
+      issues.group(:project_id).count.to_h { |project_id, count| [project_id, [unclosed[project_id].to_i, count - unclosed[project_id].to_i]] }
+    end
+
+    # プールから消す。使っているプロジェクトでは一覧から外して初期の印を to へ移し、課題（クローズしたものも）を to へ移す。
+    # to は replacement_candidates のどれか。どのプロジェクトも使っていなければ要らない。消せなければ false
     def destroy_replacing_with(to)
+      using = ProjectStatus.where(status: self)
+      return false if using.exists? && !replacement_candidates.exists?(to&.id)
+
       transaction do
         # 関連（project_statuses）で読むと、destroy! の restrict が読んだ時の行を見て消せなくなる
-        ProjectStatus.where(status: self).find_each do |project_status|
-          kept = ProjectStatus.find_by(project_id: project_status.project_id, status: to)
-          if kept
-            project_status.destroy!
-            kept.update!(initial: true) if project_status.initial?
-          else
-            project_status.update!(status: to)
-          end
+        using.find_each do |project_status|
+          project_status.destroy!
+          ProjectStatus.find_by!(project_id: project_status.project_id, status: to).update!(initial: true) if project_status.initial?
         end
-        issues.update_all(status_id: to.id, updated_at: Time.current) if to
+        # 課題の中身を直したのではないので、更新日時は変えない
+        issues.update_all(status_id: to.id) if to
         destroy!
       end
+      true
     end
 
     private

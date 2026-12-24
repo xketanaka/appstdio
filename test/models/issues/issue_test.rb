@@ -116,27 +116,53 @@ class Issues::IssueTest < ActiveSupport::TestCase
     assert_equal "低", issue.reload.priority.name
   end
 
-  test "プールから消すときは、使っているプロジェクトの一覧の同じ位置と課題を代わりのものに置き換える" do
-    other = Project.build(tenant: @tenant).tap { assert it.save_with(name: "社内改善", label_names: []) }
-    other.remove_issue_status(other.project_issue_statuses.find_by!(status: status("対応済み")))
-    issue = create_issue("1件目")
+  test "移し替えでは、課題の更新日時を変えない" do
+    issue = create_issue("1件目", status: status("対応中"), priority: priority("高"))
+    updated_at = issue.updated_at
 
-    status("未着手").destroy_replacing_with(status("対応済み"))
+    travel 1.hour do
+      @project.remove_issue_status(@project.project_issue_statuses.find_by!(status: status("対応中")), to: status("完了"))
+      @project.remove_issue_priority(@project.project_issue_priorities.find_by!(priority: priority("高")), to: priority("低"))
+    end
 
-    assert_not Issues::Status.exists?(name: "未着手")
-    assert_equal "対応済み", issue.reload.status.name
-    # すでにあるプロジェクトでは、そちらを残して初期の印を移す。無いプロジェクトでは同じ位置に入れる
-    assert_equal %w[対応中 対応済み 完了], @project.project_issue_statuses.ordered.map(&:name)
-    assert_equal "対応済み", @project.project_issue_statuses.find_by!(initial: true).name
-    assert_equal %w[対応済み 対応中 完了], other.project_issue_statuses.ordered.map(&:name)
-    assert_equal "対応済み", other.project_issue_statuses.find_by!(initial: true).name
+    assert_equal [status("完了"), priority("低"), updated_at], issue.reload.then { [it.status, it.priority, it.updated_at] }
   end
 
-  test "優先度をプールから消すときも、置き換えて既定の印を移す" do
+  test "プールから消すときの移す先は、使っているすべてのプロジェクトの一覧にあるものだけ" do
+    other = Project.build(tenant: @tenant).tap { assert it.save_with(name: "社内改善", label_names: []) }
+    other.remove_issue_status(other.project_issue_statuses.find_by!(status: status("対応済み")))
+
+    assert_equal %w[対応中 完了], status("未着手").replacement_candidates.ordered.pluck(:name)
+    assert_not status("未着手").destroy_replacing_with(status("対応済み"))
+    assert_not status("未着手").destroy_replacing_with(nil)
+    assert Issues::Status.exists?(name: "未着手")
+  end
+
+  test "プールから消すと、各プロジェクトの一覧から外して初期の印を移し、クローズした課題も含めて移す" do
+    other = Project.build(tenant: @tenant).tap { assert it.save_with(name: "社内改善", label_names: []) }
+    hold = Issues::Status.create!(tenant: @tenant, name: "見送り", category: "closed", position: 9)
+    @project.add_issue_status!(hold)
+    other.add_issue_status!(hold)
+    open_issue = create_issue("1件目")
+    closed_issue = create_issue("2件目").tap { it.update!(status: hold) }
+
+    assert_equal({ @project.id => [1, 0] }, status("未着手").issue_counts_by_project)
+    assert_equal({ @project.id => [0, 1] }, hold.issue_counts_by_project)
+
+    assert status("未着手").destroy_replacing_with(status("対応中"))
+    assert hold.destroy_replacing_with(status("完了"))
+
+    assert_equal %w[対応中 対応済み 完了], @project.project_issue_statuses.ordered.map(&:name)
+    assert_equal "対応中", @project.project_issue_statuses.find_by!(initial: true).name
+    assert_equal "対応中", other.project_issue_statuses.find_by!(initial: true).name
+    assert_equal %w[対応中 完了], [open_issue, closed_issue].map { it.reload.status.name }
+  end
+
+  test "優先度をプールから消すときも、各プロジェクトの既定の印を移す" do
     issue = create_issue("1件目")
     priority("高").make_default!
 
-    priority("通常").destroy_replacing_with(priority("低"))
+    assert priority("通常").destroy_replacing_with(priority("低"))
 
     assert_equal "低", issue.reload.priority.name
     assert_equal %w[高 低], @project.project_issue_priorities.ordered.map(&:name)
