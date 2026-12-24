@@ -17,9 +17,11 @@ class MainMenuTest < ActionDispatch::IntegrationTest
     assert_select "button[data-drawer-open]"
     assert_select "dialog[data-drawer]" do
       assert_select "nav a[href=?]", files_root_path
-      assert_select "nav span[aria-disabled=true]", 2
-      assert_select "nav", text: /ページ/
-      assert_select "nav", text: /チャット/
+      assert_select "nav span[aria-disabled=true]", 4
+      %w[課題 ワークフロー ページ チャット].each { assert_select "nav span[aria-disabled=true]", text: /#{it}/ }
+      # どの項目にもアイコンを添える（使える項目はファイルと管理）
+      assert_select "nav > a svg[aria-hidden=true]", 2
+      assert_select "nav span[aria-disabled=true] svg[aria-hidden=true]", 4
     end
   end
 

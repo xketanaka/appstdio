@@ -1,8 +1,48 @@
+<%# スライドメニューの1項目。path が nil なら、まだ使えない（準備中）項目として出す。icon は下の case の名前 %>
+<% icon_svg = capture do %>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+       stroke-linejoin="round" class="size-5 shrink-0" aria-hidden="true">
+    <% case icon %>
+    <% when :projects %>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    <% when :files %>
+      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+    <% when :issues %>
+      <rect x="4.5" y="4" width="15" height="16.5" rx="2" />
+      <path d="m8 9.5 1.5 1.5 3-3M8 15.5l1.5 1.5 3-3M15 10h1.5M15 16h1.5" />
+    <% when :workflows %>
+      <rect x="3" y="4" width="6" height="5" rx="1.2" />
+      <rect x="15" y="4" width="6" height="5" rx="1.2" />
+      <rect x="9" y="15" width="6" height="5" rx="1.2" />
+      <path d="M9 6.5h6M18 9v2.5a1 1 0 0 1-1 1h-5v2.5" />
+    <% when :pages %>
+      <path d="M6.5 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" />
+      <path d="M13.5 3.5V8H18M8.5 12.5h7M8.5 16h5" />
+    <% when :chats %>
+      <path d="M4.5 6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H10l-4 3.5v-3.5h.5a2 2 0 0 1-2-2Z" />
+      <path d="M8.5 9h7M8.5 12h4.5" />
+    <% when :management %>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    <% when :tenants %>
+      <path d="M4.5 20.5v-14a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5v14M14.5 10h3.5a1.5 1.5 0 0 1 1.5 1.5v9M3 20.5h18" />
+      <path d="M8 8.5h3M8 12h3M8 15.5h3" />
+    <% when :operators %>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    <% end %>
+  </svg>
+<% end %>
 <% if path %>
-  <%= link_to label, path, class: "nav-item" %>
+  <%= link_to path, class: "nav-item gap-3" do %><%= icon_svg %><%= label %><% end %>
 <% else %>
-  <span class="flex items-center justify-between px-4 py-2 text-sm text-slate-400" aria-disabled="true">
-    <%= label %>
+  <span class="flex items-center gap-3 px-4 py-2 text-sm text-slate-400" aria-disabled="true">
+    <%= icon_svg %>
+    <span class="flex-1"><%= label %></span>
     <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs"><%= t(".coming_soon") %></span>
   </span>
 <% end %>

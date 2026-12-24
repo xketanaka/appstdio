@@ -875,6 +875,8 @@ ja:
   menus:
     projects: "プロジェクト"
     files: "ファイル"
+    issues: "課題"
+    workflows: "ワークフロー"
     pages: "ページ"
     chats: "チャット"
     management: "管理"
