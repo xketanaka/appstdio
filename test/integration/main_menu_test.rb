@@ -25,6 +25,15 @@ class MainMenuTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "管理の画面の左ペインの機能名にも、メニューと同じアイコンを添える" do
+    login(@member)
+    get management_users_path
+
+    assert_select "#side-pane > div:first-child", text: /管理/ do
+      assert_select "svg[aria-hidden=true]", 1
+    end
+  end
+
   test "未ログインの画面にはメニューを出さない" do
     get login_path
 
