@@ -1,0 +1,7 @@
+<% content_for :title do %><%= t(".title", name: @priority.name) %><% end -%>
+<%= render "partial/move_issues",
+      heading: t(".heading", name: @priority.name),
+      message: t(".message", name: @priority.name), usages: @usages,
+      url: management_issue_priority_path(@priority),
+      label: t(".label"), choices: @choices, submit: t(".submit"),
+      cancel_path: edit_management_issue_priority_path(@priority) %>

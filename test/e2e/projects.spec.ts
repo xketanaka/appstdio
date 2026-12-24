@@ -67,6 +67,29 @@ test("プロジェクト管理者は、「設定」で新しいステータス�
   await expect(statuses.getByRole("row").first().getByRole("cell").first()).not.toContainText("初期ステータス")
 })
 
+test("帯の「課題」から課題を追加し、詳細で本文を Markdown で読み、2列目で一覧の見方を切り替える", async ({ page }) => {
+  await login(page, data.sato)
+  await page.goto("/projects")
+  await page.getByRole("link", { name: "新製品開発" }).click()
+  await page.getByRole("navigation", { name: "プロジェクトのメニュー" }).getByRole("link", { name: "課題" }).click()
+  await expect(page.getByRole("heading", { name: "未完了" })).toBeVisible()
+
+  await page.getByRole("link", { name: "課題を追加" }).click()
+  await page.getByLabel("タイトル").fill("ログイン画面が崩れる")
+  await page.getByLabel("本文").fill("## 手順\n1. ログイン画面を開く\n2. 幅を狭める")
+  await page.getByLabel("担当者").selectOption({ label: "佐藤さん" })
+  await page.getByRole("button", { name: "追加する" }).click()
+
+  await expect(page.getByRole("status")).toHaveText("#1 を追加しました。")
+  await expect(page.locator("#issue-description").getByRole("heading", { name: "手順" })).toBeVisible()
+  await expect(page.locator("#issue-description").getByRole("listitem")).toHaveCount(2)
+
+  const views = page.locator("#side-pane")
+  await views.getByRole("link", { name: "自分の担当" }).click()
+  await expect(page.getByRole("heading", { name: "自分の担当" })).toBeVisible()
+  await expect(page.locator("#issues").getByRole("link", { name: "ログイン画面が崩れる" })).toBeVisible()
+})
+
 test("「ステータスを追加」のダイアログで、既存から選ぶか新しく登録するかを切り替え、外したステータスを選び直す", async ({ page }) => {
   await login(page, data.sato)
   await page.goto("/projects")

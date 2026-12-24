@@ -1,0 +1,27 @@
+<% content_for :title do %><%= t(".title", view: t("layouts.project_issues.views.#{@view}"), name: @project.name) %><% end -%>
+<div class="flex shrink-0 items-center justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
+  <h1 class="truncate text-title"><%= t("layouts.project_issues.views.#{@view}") %></h1>
+  <%= link_to t(".new"), new_project_issue_path(@project), id: "new-issue", class: "btn btn-primary btn-sm shrink-0" %>
+</div>
+
+<div class="min-h-0 flex-1 overflow-auto px-3">
+  <% if @issues.empty? %>
+    <p class="border-t border-slate-100 px-3 py-10 text-center text-sm text-slate-500"><%= t(".empty.#{@view}") %></p>
+  <% else %>
+    <table id="issues" class="w-full text-sm">
+      <thead class="sticky top-0 bg-white text-xs text-slate-500">
+        <tr class="border-b border-slate-200">
+          <th class="w-16 px-3 py-2.5 text-left font-medium"><%= Issues::Issue.human_attribute_name(:number) %></th>
+          <th class="px-3 py-2.5 text-left font-medium"><%= Issues::Issue.human_attribute_name(:title) %></th>
+          <th class="hidden px-3 py-2.5 text-left font-medium md:table-cell"><%= Issues::Issue.human_attribute_name(:status) %></th>
+          <th class="hidden px-3 py-2.5 text-left font-medium lg:table-cell"><%= Issues::Issue.human_attribute_name(:priority) %></th>
+          <th class="hidden px-3 py-2.5 text-left font-medium md:table-cell"><%= Issues::Issue.human_attribute_name(:assignee) %></th>
+          <th class="hidden px-3 py-2.5 text-left font-medium lg:table-cell"><%= Issues::Issue.human_attribute_name(:due_on) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= render "rows" %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

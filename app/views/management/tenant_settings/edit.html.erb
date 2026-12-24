@@ -66,6 +66,14 @@
 
       <div class="mb-8">
         <label class="flex items-center gap-2">
+          <%= check_box_tag :issues_author_can_delete, "1", @issues_setting.author_can_delete?, class: "accent-primary-600" %>
+          <%= t(".issues_author_can_delete") %>
+        </label>
+        <p class="mt-1 text-xs text-slate-500"><%= t(".hints.issues_author_can_delete") %></p>
+      </div>
+
+      <div class="mb-8">
+        <label class="flex items-center gap-2">
           <%= check_box_tag :files_enabled, "1", @files_setting.enabled?, class: "accent-primary-600" %>
           <%= t(".files_enabled") %>
         </label>

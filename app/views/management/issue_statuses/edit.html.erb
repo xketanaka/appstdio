@@ -4,12 +4,9 @@
     <h1 class="mb-6 text-title"><%= t(".heading") %></h1>
     <%= render "form", url: management_issue_status_path(@status), method: :patch %>
 
-    <%# どのプロジェクトも使っていないものだけ消せる %>
-    <% if @status.project_statuses.none? %>
-      <div class="mt-8 border-t border-slate-200 pt-4">
-        <%= button_to t(".destroy"), management_issue_status_path(@status), method: :delete, id: "destroy-issue-status",
-              class: "btn btn-danger" %>
-      </div>
-    <% end %>
+    <div class="mt-8 border-t border-slate-200 pt-4">
+      <%= button_to t(".destroy"), management_issue_status_path(@status), method: :delete, id: "destroy-issue-status",
+            class: "btn btn-danger" %>
+    </div>
   </div>
 </div>

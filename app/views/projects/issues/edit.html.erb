@@ -1,0 +1,8 @@
+<% content_for :title do %><%= t(".title", number: @issue.number, name: @project.name) %><% end -%>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <h1 class="mb-6 text-title"><%= t(".heading", number: @issue.number) %></h1>
+    <%= render "form", url: project_issue_path(@project, @issue), method: :patch, submit: t("actions.save"),
+          cancel_path: project_issue_path(@project, @issue) %>
+  </div>
+</div>

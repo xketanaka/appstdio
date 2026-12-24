@@ -59,6 +59,9 @@
       <dt class="text-sm text-slate-500"><%= Issues::Setting.human_attribute_name(:enabled) %></dt>
       <dd class="mb-2 sm:mb-0"><%= t(".enabled.#{@issues_setting.enabled?}") %></dd>
 
+      <dt class="text-sm text-slate-500"><%= Issues::Setting.human_attribute_name(:author_can_delete) %></dt>
+      <dd class="mb-2 sm:mb-0"><%= t(".author_can_delete.#{@issues_setting.author_can_delete?}") %></dd>
+
       <dt class="text-sm text-slate-500"><%= Files::Setting.human_attribute_name(:enabled) %></dt>
       <dd class="mb-2 sm:mb-0"><%= t(".enabled.#{@files_setting.enabled?}") %></dd>
 

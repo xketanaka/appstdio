@@ -30,15 +30,25 @@ module Management
     end
 
     # 既定のもの（新しいプロジェクトでの既定）は消せない。別のものを既定にしてから消す。
-    # どのプロジェクトも使っていないものだけ消せる。課題ができたら、移り先を選ばせる（doc/issues.md）
+    # プロジェクトが使っていれば、代わりの優先度（to_id）を選ぶ画面を通ってから消す
     def destroy
       raise ActiveRecord::RecordNotFound if @priority.selected_by_default?
 
-      if @priority.destroy
+      if @priority.destroy_replacing_with(Issues::Priority.find_by(id: params[:to_id]))
         redirect_to management_issue_settings_path, notice: t("messages.deleted")
       else
-        redirect_to edit_management_issue_priority_path(@priority), alert: t(".in_use")
+        redirect_to confirm_destroy_management_issue_priority_path(@priority)
       end
+    end
+
+    # 使っているプロジェクトごとの課題の件数を見せてから、代わりを選ばせる
+    def confirm_destroy
+      raise ActiveRecord::RecordNotFound if @priority.selected_by_default?
+
+      counts = @priority.issue_counts_by_project
+      @usages = Project.where(id: @priority.project_priorities.select(:project_id)).includes(:group).sort_by(&:name)
+        .map { [it, *counts.fetch(it.id, [0, 0])] }
+      @choices = @priority.replacement_candidates.ordered.map { [it.name, it.id] }
     end
 
     def move

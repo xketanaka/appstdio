@@ -6,6 +6,7 @@ class Project < ApplicationRecord
   has_many :visits, class_name: "ProjectVisit"
   has_many :project_issue_statuses, -> { ordered }, class_name: "Issues::ProjectStatus", inverse_of: :project
   has_many :project_issue_priorities, -> { ordered }, class_name: "Issues::ProjectPriority", inverse_of: :project
+  has_many :issues, class_name: "Issues::Issue"
 
   # private はメンバーだけ、internal はテナントの全員が使える。接頭辞が無いと、スコープ private が
   # クラス本体の private を上書きする
@@ -88,24 +89,32 @@ class Project < ApplicationRecord
     end
   end
 
-  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。外せなければ false
-  def remove_issue_status(project_issue_status)
+  # 一覧から外す。初期ステータスは外せない（別のものを初期にしてから外す）。このプロジェクトの課題が
+  # 使っていれば、一覧の別のステータス to へ移してから外す。外せなければ false
+  def remove_issue_status(project_issue_status, to: nil)
+    status_id = project_issue_status.status_id
     return false if project_issue_status.initial?
+    return false if issues.exists?(status_id:) && !project_issue_statuses.where.not(status_id:).exists?(status: to)
 
-    project_issue_status.destroy!
+    transaction do
+      # 課題の中身を直したのではないので、更新日時は変えない
+      issues.where(status_id:).update_all(status_id: to.id) if to
+      project_issue_status.destroy!
+    end
     true
   end
 
-  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。消せなければ false
-  def delete_issue_status(status)
-    project_issue_status = project_issue_statuses.find_by!(status:)
-    return false if project_issue_status.initial? || !status.used_only_by?(self)
+  # 一覧から外し、プールからも消す。このプロジェクトだけが使っているステータスに限る。課題の移し方は
+  # remove_issue_status と同じ。消せなければ false
+  def delete_issue_status(status, to: nil)
+    return false unless status.used_only_by?(self)
 
     transaction do
-      project_issue_status.destroy!
+      raise ActiveRecord::Rollback unless remove_issue_status(project_issue_statuses.find_by!(status:), to:)
+
       status.destroy!
+      true
     end
-    true
   end
 
   # 優先度の一覧の最後に足す。既定がまだ無ければ、足したものを既定にする
@@ -123,10 +132,17 @@ class Project < ApplicationRecord
   end
 
   # 優先度の一覧から外す。既定のものは外せない（別のものを既定にしてから外す）。外せなければ false
-  def remove_issue_priority(project_issue_priority)
+  # このプロジェクトの課題が使っていれば、一覧の別の優先度 to へ移してから外す
+  def remove_issue_priority(project_issue_priority, to: nil)
+    priority_id = project_issue_priority.priority_id
     return false if project_issue_priority.selected_by_default?
+    return false if issues.exists?(priority_id:) && !project_issue_priorities.where.not(priority_id:).exists?(priority: to)
 
-    project_issue_priority.destroy!
+    transaction do
+      # 課題の中身を直したのではないので、更新日時は変えない
+      issues.where(priority_id:).update_all(priority_id: to.id) if to
+      project_issue_priority.destroy!
+    end
     true
   end
 
@@ -164,6 +180,14 @@ class Project < ApplicationRecord
 
   def reactivate
     group.reactivate
+  end
+
+  # 課題の担当者の候補。プロジェクトを使える人全員（doc/issues.md の「実働メンバー」）で、メンバーを先に、
+  # それぞれ表示名の順。利用停止中・削除済みの人は出さない
+  def assignee_candidates
+    member_ids = group.group_members.pluck(:tenant_user_id)
+    users = visibility_internal? ? TenantUser.enrolled : TenantUser.enrolled.where(id: member_ids)
+    users.to_a.sort_by { [member_ids.include?(it.id) ? 0 : 1, it.display_name, it.id] }
   end
 
   # 画面に並べるメンバー。プロジェクト管理者（グループ管理者）を先に、それぞれ表示名の順。利用停止中の人は出さない

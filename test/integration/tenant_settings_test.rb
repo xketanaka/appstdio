@@ -121,7 +121,7 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     get edit_management_tenant_setting_path
     checkboxes = css_select("#tenant-setting-form input[type=checkbox]").map { it["name"] }
     start = checkboxes.index("projects_enabled")
-    assert_equal %w[projects_enabled issues_enabled files_enabled], checkboxes[start, 3]
+    assert_equal %w[projects_enabled issues_enabled issues_author_can_delete files_enabled], checkboxes[start, 4]
 
     patch management_tenant_setting_path,
       params: { tenant_setting: { title_label: "" }, projects_enabled: "1", issues_enabled: "1", files_enabled: "1" }
@@ -161,6 +161,19 @@ class TenantSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#side-pane nav", text: /課題管理設定/, count: 0
     get management_issue_settings_path
     assert_response :not_found
+  end
+
+  test "作成者が自分の課題を削除できるかは、既定ではできるで、外せる" do
+    get management_tenant_setting_path
+    assert_select "#tenant-features dt", text: "課題の削除" do |dt|
+      assert_match(/作成者が削除できる/, dt.first.next_element.text)
+    end
+
+    patch management_tenant_setting_path, params: { tenant_setting: { title_label: "" }, issues_enabled: "1", files_enabled: "1" }
+    assert_not_predicate issues_setting, :author_can_delete?
+    patch management_tenant_setting_path,
+      params: { tenant_setting: { title_label: "" }, issues_enabled: "1", issues_author_can_delete: "1", files_enabled: "1" }
+    assert_predicate issues_setting, :author_can_delete?
   end
 
   test "課題管理を利用するにしていても、プロジェクト機能を利用しないなら課題管理設定は出さない" do

@@ -1,0 +1,55 @@
+<% content_for :title do %><%= t(".title", number: @issue.number, title: @issue.title, name: @project.name) %><% end -%>
+<div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <%= link_to t(".back"), project_issues_path(@project), class: "mb-1 inline-block text-sm text-primary-700 hover:underline" %>
+    <div class="mb-6 flex items-start justify-between gap-4">
+      <h1 id="issue-title" class="text-title break-words">
+        <span class="text-slate-500"><%= t("labels.issue_number", number: @issue.number) %></span>
+        <%= @issue.title %>
+      </h1>
+      <div class="flex shrink-0 items-center gap-2">
+        <%= link_to t(".edit"), edit_project_issue_path(@project, @issue), id: "edit-issue", class: "btn btn-secondary btn-sm" %>
+        <% if @deletable %>
+          <%= button_tag t(".delete"), type: "button", id: "delete-issue", class: "btn btn-secondary btn-sm",
+                commandfor: "delete-issue-dialog", command: "show-modal", "aria-haspopup": "dialog" %>
+        <% end %>
+      </div>
+    </div>
+
+    <section id="issue-description" class="mb-8">
+      <% if @issue.description.present? %>
+        <%= markdown(@issue.description) %>
+      <% else %>
+        <p class="text-sm text-slate-500"><%= t(".no_description") %></p>
+      <% end %>
+    </section>
+
+    <dl id="issue-fields" class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-slate-100 pt-6 text-sm">
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:status) %></dt>
+      <dd class="flex flex-wrap items-center gap-2"><%= @issue.status.name %><%= issue_status_category(@issue.status) %></dd>
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:priority) %></dt>
+      <dd><%= @issue.priority.name %></dd>
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:assignee) %></dt>
+      <dd><%= @issue.assignee&.display_name || tag.span(t(".unassigned"), class: "text-slate-500") %></dd>
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:due_on) %></dt>
+      <dd><%= date_to_s(@issue.due_on) || tag.span(t(".no_due_on"), class: "text-slate-500") %></dd>
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:author) %></dt>
+      <dd><%= t(".created", name: @issue.author.display_name, at: time_to_s(@issue.created_at)) %></dd>
+      <dt class="text-slate-500"><%= Issues::Issue.human_attribute_name(:updated_at) %></dt>
+      <dd><%= time_to_s(@issue.updated_at) %></dd>
+    </dl>
+
+    <% if @deletable %>
+      <dialog id="delete-issue-dialog" aria-labelledby="delete-issue-dialog-title"
+              class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-slate-800 shadow-xl backdrop:bg-slate-900/40">
+        <h2 id="delete-issue-dialog-title" class="text-lg font-medium"><%= t(".dialog.title") %></h2>
+        <p class="mt-4 text-sm"><%= t(".dialog.message", number: @issue.number) %></p>
+        <div class="mt-6 flex justify-end gap-2">
+          <%= button_tag t(".dialog.cancel"), type: "button", class: "btn btn-secondary",
+                commandfor: "delete-issue-dialog", command: "close" %>
+          <%= button_to t(".dialog.submit"), project_issue_path(@project, @issue), method: :delete, class: "btn btn-danger" %>
+        </div>
+      </dialog>
+    <% end %>
+  </div>
+</div>
