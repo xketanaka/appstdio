@@ -84,7 +84,20 @@ const leavePrivilegedMode = async () => {
         id="side-pane"
         class="hidden w-64 shrink-0 overflow-y-auto px-3 pb-4 md:block"
       >
-        <div class="px-4 pt-1 pb-3 text-lg font-medium">
+        <div class="flex items-center gap-2.5 px-4 pt-1 pb-3 text-lg font-medium">
+          <!-- メニューの「ファイル」と同じ図柄（app/views/partial/_menu_icon.html.erb の files） -->
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-6 shrink-0"
+            aria-hidden="true"
+          >
+            <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
+          </svg>
           {{ t("pane_title") }}
         </div>
         <FileTree />

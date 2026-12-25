@@ -17,9 +17,20 @@ class MainMenuTest < ActionDispatch::IntegrationTest
     assert_select "button[data-drawer-open]"
     assert_select "dialog[data-drawer]" do
       assert_select "nav a[href=?]", files_root_path
-      assert_select "nav span[aria-disabled=true]", 2
-      assert_select "nav", text: /ページ/
-      assert_select "nav", text: /チャット/
+      assert_select "nav span[aria-disabled=true]", 4
+      %w[課題 ワークフロー ページ チャット].each { assert_select "nav span[aria-disabled=true]", text: /#{it}/ }
+      # どの項目にもアイコンを添える（使える項目はファイルと管理）
+      assert_select "nav > a svg[aria-hidden=true]", 2
+      assert_select "nav span[aria-disabled=true] svg[aria-hidden=true]", 4
+    end
+  end
+
+  test "管理の画面の左ペインの機能名にも、メニューと同じアイコンを添える" do
+    login(@member)
+    get management_users_path
+
+    assert_select "#side-pane > div:first-child", text: /管理/ do
+      assert_select "svg[aria-hidden=true]", 1
     end
   end
 
