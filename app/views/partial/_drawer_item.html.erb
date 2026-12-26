@@ -1,8 +1,10 @@
+<%# スライドメニューの1項目。path が nil なら、まだ使えない（準備中）項目として出す。icon は partial/_menu_icon の名前 %>
 <% if path %>
-  <%= link_to label, path, class: "nav-item" %>
+  <%= link_to path, class: "nav-item gap-3" do %><%= render "partial/menu_icon", icon: %><%= label %><% end %>
 <% else %>
-  <span class="flex items-center justify-between px-4 py-2 text-sm text-slate-400" aria-disabled="true">
-    <%= label %>
+  <span class="flex items-center gap-3 px-4 py-2 text-sm text-slate-400" aria-disabled="true">
+    <%= render "partial/menu_icon", icon: %>
+    <span class="flex-1"><%= label %></span>
     <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs"><%= t(".coming_soon") %></span>
   </span>
 <% end %>

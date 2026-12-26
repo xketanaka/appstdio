@@ -1,4 +1,5 @@
 <% content_for :pane_title, t("menus.management") %>
+<% content_for :pane_icon, "management" %>
 <% content_for :pane_summary, t("management.menu.items.#{menu_item}") %>
 <% content_for :pane do %><%= render "management/menu" %><% end %>
 <%= render template: "layouts/two_pane" %>

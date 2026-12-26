@@ -87,17 +87,19 @@
       <% if logged_in? %>
         <%= render layout: "partial/drawer" do %>
           <% if current_tenant&.setting&.projects_enabled? %>
-            <%= render "partial/drawer_item", label: t("menus.projects"), path: resume_projects_path %>
+            <%= render "partial/drawer_item", label: t("menus.projects"), icon: :projects, path: resume_projects_path %>
           <% end %>
           <% if current_tenant&.files_setting&.enabled? %>
-            <%= render "partial/drawer_item", label: t("menus.files"), path: files_root_path %>
+            <%= render "partial/drawer_item", label: t("menus.files"), icon: :files, path: files_root_path %>
           <% end %>
-          <%= render "partial/drawer_item", label: t("menus.pages"), path: nil %>
-          <%= render "partial/drawer_item", label: t("menus.chats"), path: nil %>
+          <%= render "partial/drawer_item", label: t("menus.issues"), icon: :issues, path: nil %>
+          <%= render "partial/drawer_item", label: t("menus.workflows"), icon: :workflows, path: nil %>
+          <%= render "partial/drawer_item", label: t("menus.pages"), icon: :pages, path: nil %>
+          <%= render "partial/drawer_item", label: t("menus.chats"), icon: :chats, path: nil %>
           <% if current_tenant_user&.admin_or_owner? %>
-            <%= render "partial/drawer_item", label: t("menus.management"), path: management_root_path %>
+            <%= render "partial/drawer_item", label: t("menus.management"), icon: :management, path: management_root_path %>
           <% elsif current_tenant_user&.group_leader? %>
-            <%= render "partial/drawer_item", label: t("menus.management"), path: management_groups_path %>
+            <%= render "partial/drawer_item", label: t("menus.management"), icon: :management, path: management_groups_path %>
           <% end %>
         <% end %>
       <% end %>

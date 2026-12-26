@@ -15,7 +15,10 @@
       </details>
 
       <aside id="side-pane" class="hidden w-64 shrink-0 overflow-y-auto px-3 pb-4 md:block">
-        <div class="px-4 pt-1 pb-3 text-lg font-medium"><%= yield :pane_title %></div>
+        <div class="flex items-center gap-2.5 px-4 pt-1 pb-3 text-lg font-medium">
+          <%= render "partial/menu_icon", icon: yield(:pane_icon).to_sym, size: "size-6" if content_for?(:pane_icon) %>
+          <%= yield :pane_title %>
+        </div>
         <%= yield :pane %>
       </aside>
 
