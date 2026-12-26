@@ -43,15 +43,8 @@
         <div class="h-px w-8 bg-slate-200" aria-hidden="true"></div>
       <% end %>
       <% if project_issues_enabled? %>
-        <% icon = capture do %>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-               stroke-linejoin="round" class="size-5" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" />
-            <path d="m8.8 12.2 2.2 2.2 4.2-4.6" />
-          </svg>
-        <% end %>
         <%= render "layouts/project_rail_item", id: "rail-issues", label: t(".issues"), path: project_issues_path(@project),
-              current: request.path.start_with?(project_issues_path(@project)), icon: %>
+              current: request.path.start_with?(project_issues_path(@project)), icon: render("partial/menu_icon", icon: :issues) %>
       <% end %>
       <% if project_manageable? %>
         <% icon = capture do %>
