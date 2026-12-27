@@ -4,7 +4,7 @@
   <%= link_to @project.name, project_path(@project), id: "header-project", class: "truncate text-lg font-medium hover:underline" %>
 <% end %>
 <% content_for :content do %>
-  <div class="flex min-h-0 flex-1">
+  <div class="flex min-h-0 min-w-0 flex-1">
     <nav id="project-rail" aria-label="<%= t(".rail") %>" class="flex w-18 shrink-0 flex-col items-center gap-3.5 pt-1.5">
       <%# data-dropdown を外すと外側クリックと Esc で閉じなくなる（application.ts が拾っている） %>
       <details class="group relative" data-dropdown>
