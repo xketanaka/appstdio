@@ -1,0 +1,6 @@
+<%# 課題の入力・詳細で、本文と右の列の間に置くつまみ。side-resizer の中に置く。スマホ幅では1列に並べるので出さない %>
+<div role="separator" data-resize-handle tabindex="0" aria-orientation="vertical" aria-label="<%= t(".label") %>" title="<%= t(".hint") %>"
+     class="group/handle relative hidden cursor-col-resize touch-none items-center justify-center outline-hidden md:col-start-2 md:row-span-2 md:row-start-1 md:flex">
+  <span class="absolute inset-y-0 left-1/2 w-px bg-slate-200" aria-hidden="true"></span>
+  <span class="relative h-10 w-1.5 rounded-full bg-slate-400 group-hover/handle:bg-primary-600 group-focus-visible/handle:bg-primary-600 group-active/handle:bg-primary-600" aria-hidden="true"></span>
+</div>

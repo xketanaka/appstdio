@@ -74,6 +74,8 @@ class ProjectIssuesTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_issue_path(@project, target)
     follow_redirect!
     assert_select "#issue-fields", text: /対応中.*高.*鈴木さん.*2027\/01\/15/m
+    assert_select "#issue-record dd", text: "山田さん"
+    assert_select "side-resizer [role=separator][aria-label=?]", "右の列の幅"
 
     in_tenant { @project.remove_issue_status(@project.project_issue_statuses.find_by!(status: status("対応済み"))) }
     patch project_issue_path(@project, target), params: { issues_issue: { status_id: status("対応済み").id } }
@@ -91,13 +93,15 @@ class ProjectIssuesTest < ActionDispatch::IntegrationTest
 
     get project_issues_path(@project)
     assert_select "#side-pane a[aria-current=page]", text: "未完了"
-    assert_equal ["ほかの人の担当", "自分の担当"], css_select("#issues tbody a").map(&:text)
+    assert_equal ["ほかの人の担当", "自分の担当"], css_select("#issues tbody th a").map(&:text)
+    assert_equal %w[番号 タイトル ステータス 優先度 担当者 期日 作成日時 更新日時], css_select("#issues thead th").map(&:text)
+    assert_select "#issues tbody tr:first-child td a[href=?]", project_issue_path(@project, 2), text: "#2"
 
     get project_issues_path(@project, view: "mine")
-    assert_equal ["自分の担当"], css_select("#issues tbody a").map(&:text)
+    assert_equal ["自分の担当"], css_select("#issues tbody th a").map(&:text)
 
     get project_issues_path(@project, view: "all")
-    assert_equal ["終わったもの", "ほかの人の担当", "自分の担当"], css_select("#issues tbody a").map(&:text)
+    assert_equal ["終わったもの", "ほかの人の担当", "自分の担当"], css_select("#issues tbody th a").map(&:text)
   end
 
   test "消した課題の番号は使い回さない" do

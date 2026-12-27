@@ -72,6 +72,7 @@ ja:
       index:
         title: "課題（%{view}） - %{name}"
         new: "課題を追加"
+        table: "課題の一覧（横にスクロールできます）"
         empty:
           open: "未完了の課題はありません。"
           mine: "担当している未完了の課題はありません。"
@@ -83,7 +84,6 @@ ja:
         delete: "削除"
         unassigned: "未設定"
         no_due_on: "未設定"
-        created: "%{name}（%{at}）"
         no_description: "本文はありません。"
         dialog:
           title: "課題を削除"
@@ -105,6 +105,9 @@ ja:
         description_hint: "Markdown で書けます。改行はそのまま改行になり、URL はリンクになります。"
         unassigned: "未設定"
         cancel: "キャンセル"
+      resize_handle:
+        label: "右の列の幅"
+        hint: "ドラッグで幅を変え、ダブルクリックで元の幅に戻す"
     settings:
       show:
         title: "設定 - %{name}"

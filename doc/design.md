@@ -153,6 +153,7 @@ Markdown を HTML にした本文（課題の本文。`ApplicationHelper#markdow
 |---|---|
 | 見出し行 | `sticky top-0 bg-white text-xs text-slate-500`、セルは `px-3 py-2.5 font-medium`、下線 `slate-200` |
 | 行 | 境目 `border-slate-100`、ホバー `bg-canvas` |
+| 列が多くパネルに収まらない表 | 表を横にスクロールさせ、行を見分ける列（番号・タイトル）は PC 幅で左に残す（`md:sticky`）。残す列の右に縦線 `slate-200` を引く。sticky のセルに線を付けるため `border-separate border-spacing-0` にし、線は行でなくセルに付ける |
 | 選択中の行 | `bg-primary-100`（左ペインの選択中の項目と同じ面） |
 | ドラッグ中の落とし先 | `bg-primary-50` に `outline-2 outline-primary-600` の枠。一覧の行・左ペインの項目・パンくずで同じ |
 | 選択中の見出し行 | 列の見出しの代わりに、選んだものへの操作（件数・解除・移動など）を出す。別の行に出すと一覧が下へずれ、ダブルクリックの2回目が別の行に当たる |

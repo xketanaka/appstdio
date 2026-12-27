@@ -84,6 +84,14 @@ test("帯の「課題」から課題を追加し、詳細で本文を Markdown �
   await expect(page.locator("#issue-description").getByRole("heading", { name: "手順" })).toBeVisible()
   await expect(page.locator("#issue-description").getByRole("listitem")).toHaveCount(2)
 
+  // 右の列の幅はつまみで変えられ、開き直しても覚えている
+  const handle = page.getByRole("separator", { name: "右の列の幅" })
+  await handle.press("ArrowLeft")
+  await handle.press("ArrowLeft")
+  await expect(handle).toHaveAttribute("aria-valuenow", "340")
+  await page.reload()
+  await expect(handle).toHaveAttribute("aria-valuenow", "340")
+
   const views = page.locator("#side-pane")
   await views.getByRole("link", { name: "自分の担当" }).click()
   await expect(page.getByRole("heading", { name: "自分の担当" })).toBeVisible()
