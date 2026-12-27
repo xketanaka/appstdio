@@ -2,7 +2,7 @@
 <%= render "partial/errors", object: @issue %>
 
 <%= form_with model: @issue, url:, method:, id: "issue-form" do |f| %>
-  <side-resizer data-storage-key="issues.side-width" data-min="260" data-max="480" data-default="300"
+  <side-resizer data-storage-key="issues.side-width" data-min="300" data-max="480" data-default="300"
                 class="grid gap-y-6 md:grid-cols-[minmax(0,1fr)_2.5rem_var(--side-width,300px)] md:grid-rows-[auto_1fr]">
     <div class="md:col-start-1 md:row-start-1">
       <div class="mb-5">
@@ -33,9 +33,11 @@
         <%= f.label :assignee_id, class: "mb-1.5 block text-sm font-semibold" %>
         <%= f.select :assignee_id, @assignee_choices, { include_blank: t(".unassigned") }, class: "input" %>
       </div>
-      <div>
-        <%= f.label :due_on, class: "mb-1.5 block text-sm font-semibold" %>
-        <%= f.date_field :due_on, class: "input" %>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <%= f.label :due_on, class: "mb-1.5 block text-sm font-semibold" %>
+          <%= f.date_field :due_on, class: "input px-2.5" %>
+        </div>
       </div>
     </div>
 

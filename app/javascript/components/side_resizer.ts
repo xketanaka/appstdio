@@ -1,6 +1,6 @@
 // 本文の右に置く列の幅を、間のつまみで変えられるようにする。変えた幅はブラウザ（localStorage）に覚える。
 //
-// <side-resizer data-storage-key="issues.side-width" data-min="260" data-max="480" data-default="300"
+// <side-resizer data-storage-key="issues.side-width" data-min="300" data-max="480" data-default="300"
 //               class="md:grid md:grid-cols-[minmax(0,1fr)_40px_var(--side-width,300px)]">
 //   <div>本文</div>
 //   <div role="separator" data-resize-handle tabindex="0" aria-orientation="vertical" aria-label="...">...</div>
